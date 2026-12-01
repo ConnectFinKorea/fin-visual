@@ -1,9 +1,9 @@
 {
   "version": "1.1",
-  "generated_at": "2026-11-30T14:59:42+0000",
+  "generated_at": "2026-12-01T15:01:47+0000",
   "source": "DART OpenAPI corpCode.xml",
   "note": "시장구분(KOSPI/KOSDAQ/KONEX)은 industry_mapping.json 에서 join",
-  "count": 4022,
+  "count": 4023,
   "companies": [
     {
       "stock_code": "036720",
@@ -5441,11 +5441,6 @@
       "name": "대한유화"
     },
     {
-      "stock_code": "425040",
-      "corp_code": "01301252",
-      "name": "티이엠씨"
-    },
-    {
       "stock_code": "094360",
       "corp_code": "00579971",
       "name": "칩스앤미디어"
@@ -6614,11 +6609,6 @@
       "stock_code": "058420",
       "corp_code": "00359474",
       "name": "제이웨이"
-    },
-    {
-      "stock_code": "033500",
-      "corp_code": "00231105",
-      "name": "동성화인텍"
     },
     {
       "stock_code": "457550",
@@ -8654,11 +8644,6 @@
       "stock_code": "156100",
       "corp_code": "00918222",
       "name": "엘앤케이바이오"
-    },
-    {
-      "stock_code": "126700",
-      "corp_code": "00825959",
-      "name": "하이비젼시스템"
     },
     {
       "stock_code": "054930",
@@ -17171,11 +17156,6 @@
       "name": "세원이앤씨"
     },
     {
-      "stock_code": "486990",
-      "corp_code": "01810477",
-      "name": "노타"
-    },
-    {
       "stock_code": "052400",
       "corp_code": "00349732",
       "name": "코나아이"
@@ -17811,16 +17791,6 @@
       "name": "주성엔지니어링"
     },
     {
-      "stock_code": "223310",
-      "corp_code": "01075126",
-      "name": "한국첨단솔루션"
-    },
-    {
-      "stock_code": "223220",
-      "corp_code": "01060735",
-      "name": "로지스몬"
-    },
-    {
       "stock_code": "138080",
       "corp_code": "00571483",
       "name": "오이솔루션"
@@ -17844,11 +17814,6 @@
       "stock_code": "420770",
       "corp_code": "00765569",
       "name": "기가비스"
-    },
-    {
-      "stock_code": "263700",
-      "corp_code": "01187148",
-      "name": "케어랩스"
     },
     {
       "stock_code": "291230",
@@ -17889,6 +17854,21 @@
       "stock_code": "216400",
       "corp_code": "00537221",
       "name": "인바이츠바이오코아"
+    },
+    {
+      "stock_code": "126700",
+      "corp_code": "00825959",
+      "name": "하이비젼시스템"
+    },
+    {
+      "stock_code": "205500",
+      "corp_code": "01042429",
+      "name": "원"
+    },
+    {
+      "stock_code": "0175C0",
+      "corp_code": "01705573",
+      "name": "유캐스트"
     },
     {
       "stock_code": "103230",
@@ -17939,6 +17919,11 @@
       "stock_code": "014130",
       "corp_code": "00129509",
       "name": "한익스프레스"
+    },
+    {
+      "stock_code": "291650",
+      "corp_code": "01265251",
+      "name": "츌립앤사이언스"
     },
     {
       "stock_code": "005880",
@@ -18896,11 +18881,6 @@
       "name": "브이엠"
     },
     {
-      "stock_code": "205500",
-      "corp_code": "01042429",
-      "name": "넥써쓰"
-    },
-    {
       "stock_code": "451220",
       "corp_code": "01546101",
       "name": "아이엠티"
@@ -18979,6 +18959,16 @@
       "stock_code": "000370",
       "corp_code": "00135917",
       "name": "한화손해보험"
+    },
+    {
+      "stock_code": "134580",
+      "corp_code": "00608699",
+      "name": "엔키AX"
+    },
+    {
+      "stock_code": "223310",
+      "corp_code": "01075126",
+      "name": "한국첨단솔루션"
     },
     {
       "stock_code": "189690",
@@ -19416,6 +19406,11 @@
       "name": "소노스퀘어"
     },
     {
+      "stock_code": "263700",
+      "corp_code": "01187148",
+      "name": "케어랩스"
+    },
+    {
       "stock_code": "322780",
       "corp_code": "01364297",
       "name": "코퍼스코리아"
@@ -19584,11 +19579,6 @@
       "stock_code": "210120",
       "corp_code": "00550082",
       "name": "빅텐츠"
-    },
-    {
-      "stock_code": "134580",
-      "corp_code": "00608699",
-      "name": "엔키AX"
     },
     {
       "stock_code": "206650",
@@ -19836,6 +19826,11 @@
       "name": "연우"
     },
     {
+      "stock_code": "486990",
+      "corp_code": "01810477",
+      "name": "노타"
+    },
+    {
       "stock_code": "252500",
       "corp_code": "01169267",
       "name": "세화피앤씨"
@@ -19884,6 +19879,11 @@
       "stock_code": "058970",
       "corp_code": "00396925",
       "name": "엠로"
+    },
+    {
+      "stock_code": "425040",
+      "corp_code": "01301252",
+      "name": "티이엠씨"
     },
     {
       "stock_code": "236200",
@@ -19964,6 +19964,11 @@
       "stock_code": "086520",
       "corp_code": "00536541",
       "name": "에코프로"
+    },
+    {
+      "stock_code": "223220",
+      "corp_code": "01060735",
+      "name": "로지스몬"
     },
     {
       "stock_code": "021650",
@@ -20086,9 +20091,9 @@
       "name": "피스피스스튜디오"
     },
     {
-      "stock_code": "291650",
-      "corp_code": "01265251",
-      "name": "츌립앤사이언스"
+      "stock_code": "033500",
+      "corp_code": "00231105",
+      "name": "동성화인텍"
     },
     {
       "stock_code": "483350",
