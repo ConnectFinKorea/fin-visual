@@ -1,6 +1,6 @@
 {
   "version": "1.1",
-  "generated_at": "2026-12-01T15:01:47+0000",
+  "generated_at": "2026-12-03T15:04:54+0000",
   "source": "DART OpenAPI corpCode.xml",
   "note": "시장구분(KOSPI/KOSDAQ/KONEX)은 industry_mapping.json 에서 join",
   "count": 4023,
@@ -5271,11 +5271,6 @@
       "name": "DSR"
     },
     {
-      "stock_code": "210540",
-      "corp_code": "01059605",
-      "name": "디와이파워"
-    },
-    {
       "stock_code": "016140",
       "corp_code": "00131328",
       "name": "두함지개발"
@@ -6661,11 +6656,6 @@
       "name": "케이프"
     },
     {
-      "stock_code": "054780",
-      "corp_code": "00353762",
-      "name": "키이스트"
-    },
-    {
       "stock_code": "024800",
       "corp_code": "00173999",
       "name": "유성티엔에스"
@@ -7726,11 +7716,6 @@
       "name": "SK이터닉스"
     },
     {
-      "stock_code": "475250",
-      "corp_code": "01807729",
-      "name": "하나33호스팩"
-    },
-    {
       "stock_code": "002270",
       "corp_code": "00120508",
       "name": "롯데푸드"
@@ -8524,11 +8509,6 @@
       "stock_code": "089010",
       "corp_code": "00371485",
       "name": "켐트로닉스"
-    },
-    {
-      "stock_code": "211050",
-      "corp_code": "01013694",
-      "name": "인카금융서비스"
     },
     {
       "stock_code": "243070",
@@ -9329,11 +9309,6 @@
       "stock_code": "139130",
       "corp_code": "00878915",
       "name": "iM금융지주"
-    },
-    {
-      "stock_code": "039200",
-      "corp_code": "00263654",
-      "name": "오스코텍"
     },
     {
       "stock_code": "487720",
@@ -11341,11 +11316,6 @@
       "name": "두산에너빌리티"
     },
     {
-      "stock_code": "005380",
-      "corp_code": "00164742",
-      "name": "현대자동차"
-    },
-    {
       "stock_code": "294870",
       "corp_code": "01310269",
       "name": "IPARK현대산업개발"
@@ -11581,11 +11551,6 @@
       "name": "레이언스"
     },
     {
-      "stock_code": "110790",
-      "corp_code": "00522007",
-      "name": "크리스에프앤씨"
-    },
-    {
       "stock_code": "048770",
       "corp_code": "00108649",
       "name": "TPC로보틱스"
@@ -11639,11 +11604,6 @@
       "stock_code": "040910",
       "corp_code": "00298377",
       "name": "아이씨디"
-    },
-    {
-      "stock_code": "150900",
-      "corp_code": "00638487",
-      "name": "파수AI"
     },
     {
       "stock_code": "123840",
@@ -13931,11 +13891,6 @@
       "name": "레드우즈"
     },
     {
-      "stock_code": "232680",
-      "corp_code": "00911229",
-      "name": "라온로보틱스"
-    },
-    {
       "stock_code": "012690",
       "corp_code": "00173102",
       "name": "모나리자"
@@ -14284,11 +14239,6 @@
       "stock_code": "006570",
       "corp_code": "00109824",
       "name": "대림통상"
-    },
-    {
-      "stock_code": "007680",
-      "corp_code": "00111838",
-      "name": "대원"
     },
     {
       "stock_code": "026040",
@@ -15011,19 +14961,9 @@
       "name": "한울비앤씨"
     },
     {
-      "stock_code": "382480",
-      "corp_code": "01311310",
-      "name": "지아이텍"
-    },
-    {
       "stock_code": "234100",
       "corp_code": "00617998",
       "name": "폴라리스세원"
-    },
-    {
-      "stock_code": "417970",
-      "corp_code": "00657783",
-      "name": "모델솔루션"
     },
     {
       "stock_code": "340360",
@@ -16511,11 +16451,6 @@
       "name": "한국캐피탈"
     },
     {
-      "stock_code": "317690",
-      "corp_code": "01311286",
-      "name": "퀀타매트릭스"
-    },
-    {
       "stock_code": "021880",
       "corp_code": "00136101",
       "name": "메이슨캐피탈"
@@ -16584,11 +16519,6 @@
       "stock_code": "487570",
       "corp_code": "01854763",
       "name": "HS효성"
-    },
-    {
-      "stock_code": "053350",
-      "corp_code": "00353610",
-      "name": "이니텍"
     },
     {
       "stock_code": "232530",
@@ -17364,11 +17294,6 @@
       "stock_code": "287410",
       "corp_code": "01267602",
       "name": "제이시스메디칼"
-    },
-    {
-      "stock_code": "033290",
-      "corp_code": "00155948",
-      "name": "로젠"
     },
     {
       "stock_code": "456700",
@@ -18391,6 +18316,11 @@
       "name": "덕산넵코어스"
     },
     {
+      "stock_code": "007680",
+      "corp_code": "00111838",
+      "name": "대원"
+    },
+    {
       "stock_code": "052300",
       "corp_code": "00349811",
       "name": "오션인더블유"
@@ -18521,6 +18451,11 @@
       "name": "한화에어로스페이스"
     },
     {
+      "stock_code": "058970",
+      "corp_code": "00396925",
+      "name": "엠로"
+    },
+    {
       "stock_code": "012700",
       "corp_code": "00117708",
       "name": "리드코프"
@@ -18576,11 +18511,6 @@
       "name": "아이티엠반도체"
     },
     {
-      "stock_code": "148250",
-      "corp_code": "00915508",
-      "name": "스퀘어텍"
-    },
-    {
       "stock_code": "0162D0",
       "corp_code": "00784184",
       "name": "동원파츠"
@@ -18634,6 +18564,36 @@
       "stock_code": "274400",
       "corp_code": "00965318",
       "name": "이노시뮬레이션"
+    },
+    {
+      "stock_code": "033290",
+      "corp_code": "00155948",
+      "name": "로젠"
+    },
+    {
+      "stock_code": "039200",
+      "corp_code": "00263654",
+      "name": "오스코텍"
+    },
+    {
+      "stock_code": "150900",
+      "corp_code": "00638487",
+      "name": "파수AI"
+    },
+    {
+      "stock_code": "211050",
+      "corp_code": "01013694",
+      "name": "인카금융서비스"
+    },
+    {
+      "stock_code": "317690",
+      "corp_code": "01311286",
+      "name": "퀀타매트릭스"
+    },
+    {
+      "stock_code": "417970",
+      "corp_code": "00657783",
+      "name": "모델솔루션"
     },
     {
       "stock_code": "005030",
@@ -18971,6 +18931,11 @@
       "name": "한국첨단솔루션"
     },
     {
+      "stock_code": "110790",
+      "corp_code": "00522007",
+      "name": "크리스에프앤씨"
+    },
+    {
       "stock_code": "189690",
       "corp_code": "00939942",
       "name": "포시에스"
@@ -19099,6 +19064,36 @@
       "stock_code": "237750",
       "corp_code": "00525864",
       "name": "피앤씨테크"
+    },
+    {
+      "stock_code": "005380",
+      "corp_code": "00164742",
+      "name": "현대자동차"
+    },
+    {
+      "stock_code": "053350",
+      "corp_code": "00353610",
+      "name": "이니텍"
+    },
+    {
+      "stock_code": "210540",
+      "corp_code": "01059605",
+      "name": "디와이파워"
+    },
+    {
+      "stock_code": "054780",
+      "corp_code": "00353762",
+      "name": "키이스트"
+    },
+    {
+      "stock_code": "148250",
+      "corp_code": "00915508",
+      "name": "스퀘어텍"
+    },
+    {
+      "stock_code": "475250",
+      "corp_code": "01807729",
+      "name": "하나33호기업인수목적"
     },
     {
       "stock_code": "272110",
@@ -19511,6 +19506,11 @@
       "name": "이미지스"
     },
     {
+      "stock_code": "382480",
+      "corp_code": "01311310",
+      "name": "지아이텍"
+    },
+    {
       "stock_code": "044060",
       "corp_code": "00291860",
       "name": "조광아이엘아이"
@@ -19831,6 +19831,11 @@
       "name": "노타"
     },
     {
+      "stock_code": "232680",
+      "corp_code": "00911229",
+      "name": "라온로보틱스"
+    },
+    {
       "stock_code": "252500",
       "corp_code": "01169267",
       "name": "세화피앤씨"
@@ -19874,11 +19879,6 @@
       "stock_code": "000270",
       "corp_code": "00106641",
       "name": "기아"
-    },
-    {
-      "stock_code": "058970",
-      "corp_code": "00396925",
-      "name": "엠로"
     },
     {
       "stock_code": "425040",
