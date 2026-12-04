@@ -1,6 +1,6 @@
 {
-  "timestamp": "2026-12-03T23:11:03+0900",
-  "reference_date": "2026-12-03",
+  "timestamp": "2026-12-04T23:10:11+0900",
+  "reference_date": "2026-12-04",
   "source": "KRX KIND",
   "window_months": 3,
   "spac_excluded": true,
@@ -231,11 +231,6 @@
       "name": "코이즈",
       "date": "2026-09-14",
       "reason": "시가총액 200억원 미달"
-    },
-    {
-      "name": "알에프세미",
-      "date": "2026-09-03",
-      "reason": "감사의견 거절(감사범위 제한 및 계속기업가정 불확실성)"
     }
   ]
 }
