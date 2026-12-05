@@ -1,6 +1,6 @@
 {
   "version": "1.1",
-  "generated_at": "2026-12-04T15:01:15+0000",
+  "generated_at": "2026-12-05T15:01:58+0000",
   "source": "DART OpenAPI corpCode.xml",
   "note": "시장구분(KOSPI/KOSDAQ/KONEX)은 industry_mapping.json 에서 join",
   "count": 4024,
@@ -3776,11 +3776,6 @@
       "name": "영림원소프트랩"
     },
     {
-      "stock_code": "382840",
-      "corp_code": "01459212",
-      "name": "원준"
-    },
-    {
       "stock_code": "241710",
       "corp_code": "00763473",
       "name": "코스메카코리아"
@@ -6121,11 +6116,6 @@
       "name": "에이치엠씨아이비제4호기업인수목적"
     },
     {
-      "stock_code": "010950",
-      "corp_code": "00138279",
-      "name": "S-Oil"
-    },
-    {
       "stock_code": "010100",
       "corp_code": "00160418",
       "name": "한국무브넥스"
@@ -8464,11 +8454,6 @@
       "stock_code": "087600",
       "corp_code": "00495086",
       "name": "픽셀플러스"
-    },
-    {
-      "stock_code": "192250",
-      "corp_code": "01003040",
-      "name": "케이사인"
     },
     {
       "stock_code": "451250",
@@ -18301,6 +18286,11 @@
       "name": "헬스커넥트"
     },
     {
+      "stock_code": "010950",
+      "corp_code": "00138279",
+      "name": "S-Oil"
+    },
+    {
       "stock_code": "052300",
       "corp_code": "00349811",
       "name": "오션인더블유"
@@ -18929,6 +18919,16 @@
       "stock_code": "170790",
       "corp_code": "00492353",
       "name": "파이오링크"
+    },
+    {
+      "stock_code": "192250",
+      "corp_code": "01003040",
+      "name": "케이사인"
+    },
+    {
+      "stock_code": "382840",
+      "corp_code": "01459212",
+      "name": "원준"
     },
     {
       "stock_code": "439960",
