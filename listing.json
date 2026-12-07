@@ -1,6 +1,6 @@
 {
-  "timestamp": "2026-12-06T23:14:28+0900",
-  "reference_date": "2026-12-06",
+  "timestamp": "2026-12-07T23:12:45+0900",
+  "reference_date": "2026-12-07",
   "source": "KRX KIND",
   "window_months": 3,
   "spac_excluded": true,
@@ -152,6 +152,11 @@
     }
   ],
   "delistings": [
+    {
+      "name": "티엘엔지니어링",
+      "date": "2026-12-07",
+      "reason": "지정자문인 선임계약 해지 후 30일 이내('26.11.23限) 지정자문인 선임계약 미체결"
+    },
     {
       "name": "코람코더원리츠",
       "date": "2026-11-20",
