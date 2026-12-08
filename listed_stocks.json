@@ -1,6 +1,6 @@
 {
   "version": "1.1",
-  "generated_at": "2026-12-07T15:03:40+0000",
+  "generated_at": "2026-12-08T15:02:36+0000",
   "source": "DART OpenAPI corpCode.xml",
   "note": "시장구분(KOSPI/KOSDAQ/KONEX)은 industry_mapping.json 에서 join",
   "count": 4024,
@@ -5626,11 +5626,6 @@
       "name": "감성코퍼레이션"
     },
     {
-      "stock_code": "413300",
-      "corp_code": "01583953",
-      "name": "티엘엔지니어링"
-    },
-    {
       "stock_code": "110660",
       "corp_code": "00555740",
       "name": "툴코리아"
@@ -7979,11 +7974,6 @@
       "stock_code": "143240",
       "corp_code": "00857480",
       "name": "사람인"
-    },
-    {
-      "stock_code": "214390",
-      "corp_code": "00101664",
-      "name": "경보제약"
     },
     {
       "stock_code": "035430",
@@ -12716,11 +12706,6 @@
       "name": "일진전기"
     },
     {
-      "stock_code": "271940",
-      "corp_code": "00972503",
-      "name": "일진하이솔루스"
-    },
-    {
       "stock_code": "268280",
       "corp_code": "01234297",
       "name": "미원에스씨"
@@ -13019,11 +13004,6 @@
       "stock_code": "056730",
       "corp_code": "00318662",
       "name": "CNT85"
-    },
-    {
-      "stock_code": "045510",
-      "corp_code": "00147772",
-      "name": "정원엔시스"
     },
     {
       "stock_code": "464500",
@@ -15446,11 +15426,6 @@
       "name": "인투셀"
     },
     {
-      "stock_code": "090350",
-      "corp_code": "00583442",
-      "name": "노루페인트"
-    },
-    {
       "stock_code": "373160",
       "corp_code": "01455492",
       "name": "데이원컴퍼니"
@@ -17506,11 +17481,6 @@
       "name": "비큐AI"
     },
     {
-      "stock_code": "311690",
-      "corp_code": "01071041",
-      "name": "CJ 바이오사이언스"
-    },
-    {
       "stock_code": "318000",
       "corp_code": "00876166",
       "name": "KBG"
@@ -17686,6 +17656,11 @@
       "name": "오이솔루션"
     },
     {
+      "stock_code": "214390",
+      "corp_code": "00101664",
+      "name": "경보제약"
+    },
+    {
       "stock_code": "001260",
       "corp_code": "00107066",
       "name": "남광토건"
@@ -17839,6 +17814,11 @@
       "stock_code": "108320",
       "corp_code": "00525934",
       "name": "LX세미콘"
+    },
+    {
+      "stock_code": "0015N0",
+      "corp_code": "01381805",
+      "name": "아로마티카"
     },
     {
       "stock_code": "033790",
@@ -18064,11 +18044,6 @@
       "stock_code": "009270",
       "corp_code": "00136864",
       "name": "신원"
-    },
-    {
-      "stock_code": "0015N0",
-      "corp_code": "01381805",
-      "name": "아로마티카"
     },
     {
       "stock_code": "039130",
@@ -18896,11 +18871,6 @@
       "name": "엔키AX"
     },
     {
-      "stock_code": "223310",
-      "corp_code": "01075126",
-      "name": "한국첨단솔루션"
-    },
-    {
       "stock_code": "110790",
       "corp_code": "00522007",
       "name": "크리스에프앤씨"
@@ -19404,6 +19374,31 @@
       "stock_code": "034230",
       "corp_code": "00171265",
       "name": "파라다이스"
+    },
+    {
+      "stock_code": "045510",
+      "corp_code": "00147772",
+      "name": "정원엔시스"
+    },
+    {
+      "stock_code": "413300",
+      "corp_code": "01583953",
+      "name": "티엘엔지니어링"
+    },
+    {
+      "stock_code": "311690",
+      "corp_code": "01071041",
+      "name": "CJ 바이오사이언스"
+    },
+    {
+      "stock_code": "223310",
+      "corp_code": "01075126",
+      "name": "한국첨단솔루션"
+    },
+    {
+      "stock_code": "090350",
+      "corp_code": "00583442",
+      "name": "노루페인트"
     },
     {
       "stock_code": "340810",
@@ -20054,6 +20049,11 @@
       "stock_code": "462980",
       "corp_code": "01728167",
       "name": "아이지넷"
+    },
+    {
+      "stock_code": "271940",
+      "corp_code": "00972503",
+      "name": "일진하이솔루스"
     },
     {
       "stock_code": "024890",
