@@ -1,6 +1,6 @@
 {
-  "timestamp": "2026-12-08T23:12:19+0900",
-  "reference_date": "2026-12-08",
+  "timestamp": "2026-12-09T23:14:41+0900",
+  "reference_date": "2026-12-09",
   "source": "KRX KIND",
   "window_months": 3,
   "spac_excluded": true,
@@ -152,6 +152,11 @@
     }
   ],
   "delistings": [
+    {
+      "name": "솔루믹스",
+      "date": "2026-12-09",
+      "reason": "'24사업연도 및 '25사업연도 감사의견 의견거절"
+    },
     {
       "name": "티엘엔지니어링",
       "date": "2026-12-07",
