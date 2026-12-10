@@ -1,6 +1,6 @@
 {
   "version": "1.1",
-  "generated_at": "2026-12-09T15:02:38+0000",
+  "generated_at": "2026-12-10T15:01:21+0000",
   "source": "DART OpenAPI corpCode.xml",
   "note": "시장구분(KOSPI/KOSDAQ/KONEX)은 industry_mapping.json 에서 join",
   "count": 4024,
@@ -8051,11 +8051,6 @@
       "name": "태웅로직스"
     },
     {
-      "stock_code": "301300",
-      "corp_code": "00403793",
-      "name": "바이브컴퍼니"
-    },
-    {
       "stock_code": "226950",
       "corp_code": "01113718",
       "name": "올릭스"
@@ -8089,11 +8084,6 @@
       "stock_code": "119650",
       "corp_code": "00797364",
       "name": "KC코트렐"
-    },
-    {
-      "stock_code": "079650",
-      "corp_code": "00130408",
-      "name": "서산"
     },
     {
       "stock_code": "164060",
@@ -11219,11 +11209,6 @@
       "stock_code": "023960",
       "corp_code": "00121969",
       "name": "에쓰씨엔지니어링"
-    },
-    {
-      "stock_code": "182400",
-      "corp_code": "00977650",
-      "name": "엔케이젠바이오텍코리아"
     },
     {
       "stock_code": "014200",
@@ -14781,11 +14766,6 @@
       "name": "보라티알"
     },
     {
-      "stock_code": "377450",
-      "corp_code": "01210066",
-      "name": "리파인"
-    },
-    {
       "stock_code": "216080",
       "corp_code": "01222867",
       "name": "제테마"
@@ -14874,11 +14854,6 @@
       "stock_code": "382900",
       "corp_code": "01435489",
       "name": "범한퓨얼셀"
-    },
-    {
-      "stock_code": "363250",
-      "corp_code": "01437858",
-      "name": "진시스템"
     },
     {
       "stock_code": "388050",
@@ -15424,11 +15399,6 @@
       "stock_code": "021050",
       "corp_code": "00131197",
       "name": "서원"
-    },
-    {
-      "stock_code": "035290",
-      "corp_code": "00249502",
-      "name": "골드앤에스"
     },
     {
       "stock_code": "004720",
@@ -16391,11 +16361,6 @@
       "name": "위닉스"
     },
     {
-      "stock_code": "238500",
-      "corp_code": "01118643",
-      "name": "솔루믹스"
-    },
-    {
       "stock_code": "283100",
       "corp_code": "01332137",
       "name": "노보믹스"
@@ -17356,11 +17321,6 @@
       "name": "아이오케이이엔엠"
     },
     {
-      "stock_code": "129890",
-      "corp_code": "01207716",
-      "name": "앱코"
-    },
-    {
       "stock_code": "039980",
       "corp_code": "00369213",
       "name": "폴라리스AI"
@@ -17616,6 +17576,16 @@
       "name": "경보제약"
     },
     {
+      "stock_code": "079650",
+      "corp_code": "00130408",
+      "name": "서산"
+    },
+    {
+      "stock_code": "238500",
+      "corp_code": "01118643",
+      "name": "솔루믹스"
+    },
+    {
       "stock_code": "001260",
       "corp_code": "00107066",
       "name": "남광토건"
@@ -17654,6 +17624,11 @@
       "stock_code": "002000",
       "corp_code": "00159005",
       "name": "생고뱅코리아홀딩스"
+    },
+    {
+      "stock_code": "363250",
+      "corp_code": "01437858",
+      "name": "진시스템"
     },
     {
       "stock_code": "070300",
@@ -18286,11 +18261,6 @@
       "name": "한중엔시에스"
     },
     {
-      "stock_code": "321820",
-      "corp_code": "01116502",
-      "name": "아티스트컴퍼니"
-    },
-    {
       "stock_code": "317530",
       "corp_code": "01267222",
       "name": "에피소드컴퍼니"
@@ -18691,11 +18661,6 @@
       "name": "한화머시너리앤서비스홀딩스"
     },
     {
-      "stock_code": "0153R0",
-      "corp_code": "01835829",
-      "name": "바로팜"
-    },
-    {
       "stock_code": "026910",
       "corp_code": "00104120",
       "name": "광진실업"
@@ -18859,6 +18824,16 @@
       "stock_code": "382840",
       "corp_code": "01459212",
       "name": "원준"
+    },
+    {
+      "stock_code": "0153R0",
+      "corp_code": "01835829",
+      "name": "바로팜"
+    },
+    {
+      "stock_code": "321820",
+      "corp_code": "01116502",
+      "name": "아티스트컴퍼니"
     },
     {
       "stock_code": "439960",
@@ -19089,6 +19064,11 @@
       "stock_code": "067390",
       "corp_code": "00409681",
       "name": "아스트"
+    },
+    {
+      "stock_code": "182400",
+      "corp_code": "00977650",
+      "name": "엔케이젠바이오텍코리아"
     },
     {
       "stock_code": "004540",
@@ -19401,6 +19381,11 @@
       "name": "노루페인트"
     },
     {
+      "stock_code": "301300",
+      "corp_code": "00403793",
+      "name": "바이브컴퍼니"
+    },
+    {
       "stock_code": "340810",
       "corp_code": "01315042",
       "name": "시선AI"
@@ -19414,6 +19399,11 @@
       "stock_code": "047040",
       "corp_code": "00124540",
       "name": "대우건설"
+    },
+    {
+      "stock_code": "377450",
+      "corp_code": "01210066",
+      "name": "리파인"
     },
     {
       "stock_code": "036460",
@@ -19709,6 +19699,11 @@
       "stock_code": "420610",
       "corp_code": "01649408",
       "name": "인텔리빅스"
+    },
+    {
+      "stock_code": "129890",
+      "corp_code": "01207716",
+      "name": "앱코"
     },
     {
       "stock_code": "002880",
@@ -20014,6 +20009,11 @@
       "stock_code": "142760",
       "corp_code": "00587925",
       "name": "모아라이프플러스"
+    },
+    {
+      "stock_code": "035290",
+      "corp_code": "00249502",
+      "name": "골드앤에스"
     },
     {
       "stock_code": "123410",
