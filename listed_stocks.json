@@ -1,6 +1,6 @@
 {
   "version": "1.1",
-  "generated_at": "2026-12-10T15:01:21+0000",
+  "generated_at": "2026-12-11T15:03:45+0000",
   "source": "DART OpenAPI corpCode.xml",
   "note": "시장구분(KOSPI/KOSDAQ/KONEX)은 industry_mapping.json 에서 join",
   "count": 4024,
@@ -8416,11 +8416,6 @@
       "name": "와이즈넛"
     },
     {
-      "stock_code": "100130",
-      "corp_code": "00415594",
-      "name": "동국S&C"
-    },
-    {
       "stock_code": "087600",
       "corp_code": "00495086",
       "name": "픽셀플러스"
@@ -14316,11 +14311,6 @@
       "name": "삼성물산"
     },
     {
-      "stock_code": "088130",
-      "corp_code": "00489243",
-      "name": "동아엘텍"
-    },
-    {
       "stock_code": "011170",
       "corp_code": "00165413",
       "name": "롯데케미칼"
@@ -14609,11 +14599,6 @@
       "stock_code": "014680",
       "corp_code": "00140955",
       "name": "한솔케미칼"
-    },
-    {
-      "stock_code": "397030",
-      "corp_code": "01375822",
-      "name": "에이프릴바이오"
     },
     {
       "stock_code": "083470",
@@ -17541,6 +17526,11 @@
       "name": "넥스아이"
     },
     {
+      "stock_code": "100130",
+      "corp_code": "00415594",
+      "name": "동국S&C"
+    },
+    {
       "stock_code": "0147B0",
       "corp_code": "01956751",
       "name": "래블업"
@@ -18331,6 +18321,11 @@
       "name": "엠로"
     },
     {
+      "stock_code": "230360",
+      "corp_code": "01029394",
+      "name": "에코마케팅"
+    },
+    {
       "stock_code": "012700",
       "corp_code": "00117708",
       "name": "리드코프"
@@ -18789,6 +18784,11 @@
       "stock_code": "000370",
       "corp_code": "00135917",
       "name": "한화손해보험"
+    },
+    {
+      "stock_code": "255440",
+      "corp_code": "00875307",
+      "name": "야스"
     },
     {
       "stock_code": "134580",
@@ -19341,6 +19341,21 @@
       "name": "케어랩스"
     },
     {
+      "stock_code": "088130",
+      "corp_code": "00489243",
+      "name": "동아엘텍"
+    },
+    {
+      "stock_code": "223220",
+      "corp_code": "01060735",
+      "name": "로지스몬"
+    },
+    {
+      "stock_code": "397030",
+      "corp_code": "01375822",
+      "name": "에이프릴바이오"
+    },
+    {
       "stock_code": "322780",
       "corp_code": "01364297",
       "name": "코퍼스코리아"
@@ -19439,11 +19454,6 @@
       "stock_code": "461300",
       "corp_code": "00657224",
       "name": "아이스크림미디어"
-    },
-    {
-      "stock_code": "255440",
-      "corp_code": "00875307",
-      "name": "야스"
     },
     {
       "stock_code": "417030",
@@ -19766,11 +19776,6 @@
       "name": "나인앤컴퍼니"
     },
     {
-      "stock_code": "230360",
-      "corp_code": "01029394",
-      "name": "에코마케팅"
-    },
-    {
       "stock_code": "0164H0",
       "corp_code": "01987779",
       "name": "한국제16호스팩"
@@ -19929,11 +19934,6 @@
       "stock_code": "086520",
       "corp_code": "00536541",
       "name": "에코프로"
-    },
-    {
-      "stock_code": "223220",
-      "corp_code": "01060735",
-      "name": "로지스몬"
     },
     {
       "stock_code": "021650",
