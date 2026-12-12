@@ -1,9 +1,9 @@
 {
   "version": "1.1",
-  "generated_at": "2026-12-11T15:03:45+0000",
+  "generated_at": "2026-12-12T15:03:52+0000",
   "source": "DART OpenAPI corpCode.xml",
   "note": "시장구분(KOSPI/KOSDAQ/KONEX)은 industry_mapping.json 에서 join",
-  "count": 4024,
+  "count": 4025,
   "companies": [
     {
       "stock_code": "036720",
@@ -8516,11 +8516,6 @@
       "name": "테고사이언스"
     },
     {
-      "stock_code": "012200",
-      "corp_code": "00102618",
-      "name": "계양전기"
-    },
-    {
       "stock_code": "051490",
       "corp_code": "00297095",
       "name": "나라엠앤디"
@@ -9939,11 +9934,6 @@
       "stock_code": "099320",
       "corp_code": "00449254",
       "name": "쎄트렉아이"
-    },
-    {
-      "stock_code": "092040",
-      "corp_code": "00545734",
-      "name": "아미코젠"
     },
     {
       "stock_code": "260970",
@@ -13684,11 +13674,6 @@
       "stock_code": "457630",
       "corp_code": "01738483",
       "name": "대신밸런스제16호기업인수목적"
-    },
-    {
-      "stock_code": "418620",
-      "corp_code": "01516890",
-      "name": "E8"
     },
     {
       "stock_code": "364950",
@@ -17646,11 +17631,6 @@
       "name": "하이비젼시스템"
     },
     {
-      "stock_code": "205500",
-      "corp_code": "01042429",
-      "name": "원"
-    },
-    {
       "stock_code": "0175C0",
       "corp_code": "01705573",
       "name": "유캐스트"
@@ -17724,6 +17704,51 @@
       "stock_code": "078590",
       "corp_code": "00230814",
       "name": "휴림에이텍"
+    },
+    {
+      "stock_code": "012200",
+      "corp_code": "00102618",
+      "name": "계양전기"
+    },
+    {
+      "stock_code": "007820",
+      "corp_code": "00137915",
+      "name": "엠엑스로보틱스"
+    },
+    {
+      "stock_code": "0220W0",
+      "corp_code": "02042949",
+      "name": "한화머시너리앤서비스홀딩스"
+    },
+    {
+      "stock_code": "054180",
+      "corp_code": "00356839",
+      "name": "중앙오션"
+    },
+    {
+      "stock_code": "092040",
+      "corp_code": "00545734",
+      "name": "아미코젠"
+    },
+    {
+      "stock_code": "205500",
+      "corp_code": "01042429",
+      "name": "원"
+    },
+    {
+      "stock_code": "263700",
+      "corp_code": "01187148",
+      "name": "원익에이치앤엑스"
+    },
+    {
+      "stock_code": "418620",
+      "corp_code": "01516890",
+      "name": "E8"
+    },
+    {
+      "stock_code": "0091L0",
+      "corp_code": "01795859",
+      "name": "엔키화이트햇"
     },
     {
       "stock_code": "006040",
@@ -17819,11 +17844,6 @@
       "stock_code": "044820",
       "corp_code": "00219574",
       "name": "코스맥스비티아이"
-    },
-    {
-      "stock_code": "054180",
-      "corp_code": "00356839",
-      "name": "메디콕스"
     },
     {
       "stock_code": "226340",
@@ -18651,11 +18671,6 @@
       "name": "트리니티항공"
     },
     {
-      "stock_code": "0220W0",
-      "corp_code": "02042949",
-      "name": "한화머시너리앤서비스홀딩스"
-    },
-    {
       "stock_code": "026910",
       "corp_code": "00104120",
       "name": "광진실업"
@@ -18904,11 +18919,6 @@
       "stock_code": "242040",
       "corp_code": "01136348",
       "name": "나무AX"
-    },
-    {
-      "stock_code": "007820",
-      "corp_code": "00137915",
-      "name": "엠엑스로보틱스"
     },
     {
       "stock_code": "007700",
@@ -19334,11 +19344,6 @@
       "stock_code": "007720",
       "corp_code": "00104810",
       "name": "소노스퀘어"
-    },
-    {
-      "stock_code": "263700",
-      "corp_code": "01187148",
-      "name": "케어랩스"
     },
     {
       "stock_code": "088130",
