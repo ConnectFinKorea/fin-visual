@@ -1,10 +1,20 @@
 {
-  "timestamp": "2026-12-13T23:11:11+0900",
-  "reference_date": "2026-12-13",
+  "timestamp": "2026-12-14T23:11:53+0900",
+  "reference_date": "2026-12-14",
   "source": "KRX KIND",
   "window_months": 3,
   "spac_excluded": true,
   "new_listings": [
+    {
+      "name": "미라셀",
+      "date": "2026-12-14",
+      "sector": "의료용 기기 제조업"
+    },
+    {
+      "name": "해드림에너지",
+      "date": "2026-12-14",
+      "sector": "전기 및 통신 공사업"
+    },
     {
       "name": "엔키화이트햇",
       "date": "2026-12-11",
