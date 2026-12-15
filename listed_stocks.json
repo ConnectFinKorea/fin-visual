@@ -1,9 +1,9 @@
 {
   "version": "1.1",
-  "generated_at": "2026-12-14T15:01:57+0000",
+  "generated_at": "2026-12-15T15:02:08+0000",
   "source": "DART OpenAPI corpCode.xml",
   "note": "시장구분(KOSPI/KOSDAQ/KONEX)은 industry_mapping.json 에서 join",
-  "count": 4025,
+  "count": 4028,
   "companies": [
     {
       "stock_code": "036720",
@@ -8526,11 +8526,6 @@
       "name": "SGC E&C"
     },
     {
-      "stock_code": "109070",
-      "corp_code": "00753643",
-      "name": "주성코퍼레이션"
-    },
-    {
       "stock_code": "058220",
       "corp_code": "00441128",
       "name": "아리온테크놀로지"
@@ -11136,11 +11131,6 @@
       "name": "아이비케이에스제21호기업인수목적"
     },
     {
-      "stock_code": "217880",
-      "corp_code": "00976615",
-      "name": "틸론"
-    },
-    {
       "stock_code": "033830",
       "corp_code": "00204642",
       "name": "티비씨"
@@ -11309,11 +11299,6 @@
       "stock_code": "489790",
       "corp_code": "01867758",
       "name": "한화비전"
-    },
-    {
-      "stock_code": "104480",
-      "corp_code": "00693554",
-      "name": "티케이케미칼"
     },
     {
       "stock_code": "053210",
@@ -13331,11 +13316,6 @@
       "name": "베셀"
     },
     {
-      "stock_code": "141080",
-      "corp_code": "00842619",
-      "name": "리가켐바이오"
-    },
-    {
       "stock_code": "443670",
       "corp_code": "01381391",
       "name": "에스피소프트"
@@ -13939,11 +13919,6 @@
       "stock_code": "465480",
       "corp_code": "01284876",
       "name": "인스피언"
-    },
-    {
-      "stock_code": "066910",
-      "corp_code": "00306870",
-      "name": "손오공"
     },
     {
       "stock_code": "289860",
@@ -15744,11 +15719,6 @@
       "stock_code": "203450",
       "corp_code": "00408266",
       "name": "유니온바이오메트릭스"
-    },
-    {
-      "stock_code": "187870",
-      "corp_code": "00624509",
-      "name": "디바이스"
     },
     {
       "stock_code": "051980",
@@ -17751,6 +17721,11 @@
       "name": "엔키화이트햇"
     },
     {
+      "stock_code": "187870",
+      "corp_code": "00624509",
+      "name": "디바이스"
+    },
+    {
       "stock_code": "006040",
       "corp_code": "00118026",
       "name": "동원산업"
@@ -17774,6 +17749,11 @@
       "stock_code": "033790",
       "corp_code": "00276083",
       "name": "피노"
+    },
+    {
+      "stock_code": "127120",
+      "corp_code": "00642541",
+      "name": "제이에스링크"
     },
     {
       "stock_code": "013570",
@@ -17921,6 +17901,41 @@
       "name": "디티에스"
     },
     {
+      "stock_code": "074610",
+      "corp_code": "00469799",
+      "name": "이엔플러스"
+    },
+    {
+      "stock_code": "066910",
+      "corp_code": "00306870",
+      "name": "손오공"
+    },
+    {
+      "stock_code": "109070",
+      "corp_code": "00753643",
+      "name": "주성코퍼레이션"
+    },
+    {
+      "stock_code": "101000",
+      "corp_code": "00618410",
+      "name": "KS인더스트리"
+    },
+    {
+      "stock_code": "104480",
+      "corp_code": "00693554",
+      "name": "티케이케미칼"
+    },
+    {
+      "stock_code": "258890",
+      "corp_code": "01354953",
+      "name": "미라셀"
+    },
+    {
+      "stock_code": "141080",
+      "corp_code": "00842619",
+      "name": "리가켐바이오"
+    },
+    {
       "stock_code": "085670",
       "corp_code": "00493510",
       "name": "뉴프렉스"
@@ -17939,6 +17954,16 @@
       "stock_code": "241690",
       "corp_code": "00531865",
       "name": "유니테크노"
+    },
+    {
+      "stock_code": "0159C0",
+      "corp_code": "01557541",
+      "name": "해드림에너지"
+    },
+    {
+      "stock_code": "0227D0",
+      "corp_code": "02040710",
+      "name": "우리투자제1호스팩"
     },
     {
       "stock_code": "387690",
@@ -18119,6 +18144,11 @@
       "stock_code": "345290",
       "corp_code": "00960234",
       "name": "영광와이케이엠씨"
+    },
+    {
+      "stock_code": "217880",
+      "corp_code": "00976615",
+      "name": "틸론"
     },
     {
       "stock_code": "062970",
@@ -18961,11 +18991,6 @@
       "name": "SBS"
     },
     {
-      "stock_code": "101000",
-      "corp_code": "00618410",
-      "name": "KS인더스트리"
-    },
-    {
       "stock_code": "017550",
       "corp_code": "00135111",
       "name": "수산세보틱스"
@@ -19651,11 +19676,6 @@
       "name": "하나31호기업인수목적"
     },
     {
-      "stock_code": "074610",
-      "corp_code": "00469799",
-      "name": "이엔플러스"
-    },
-    {
       "stock_code": "046210",
       "corp_code": "00172079",
       "name": "HLB파나진"
@@ -19839,11 +19859,6 @@
       "stock_code": "045390",
       "corp_code": "00318316",
       "name": "대아티아이"
-    },
-    {
-      "stock_code": "127120",
-      "corp_code": "00642541",
-      "name": "제이에스링크"
     },
     {
       "stock_code": "452200",
