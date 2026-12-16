@@ -1,6 +1,6 @@
 {
   "version": "1.1",
-  "generated_at": "2026-12-15T15:02:08+0000",
+  "generated_at": "2026-12-16T14:59:47+0000",
   "source": "DART OpenAPI corpCode.xml",
   "note": "시장구분(KOSPI/KOSDAQ/KONEX)은 industry_mapping.json 에서 join",
   "count": 4028,
@@ -6471,11 +6471,6 @@
       "name": "캡스톤파트너스"
     },
     {
-      "stock_code": "041020",
-      "corp_code": "00269852",
-      "name": "폴라리스오피스"
-    },
-    {
       "stock_code": "075970",
       "corp_code": "00472890",
       "name": "동국알앤에스"
@@ -12801,11 +12796,6 @@
       "name": "파마리서치"
     },
     {
-      "stock_code": "203650",
-      "corp_code": "01038693",
-      "name": "드림시큐리티"
-    },
-    {
       "stock_code": "215000",
       "corp_code": "01067516",
       "name": "골프존"
@@ -14309,11 +14299,6 @@
       "stock_code": "079560",
       "corp_code": "00481223",
       "name": "시노펙스멤브레인"
-    },
-    {
-      "stock_code": "026870",
-      "corp_code": "00112907",
-      "name": "코원에너지서비스"
     },
     {
       "stock_code": "230240",
@@ -17461,6 +17446,11 @@
       "name": "케이앤에스아이앤씨"
     },
     {
+      "stock_code": "026870",
+      "corp_code": "00112907",
+      "name": "코원에너지서비스"
+    },
+    {
       "stock_code": "017250",
       "corp_code": "00145914",
       "name": "인터엠"
@@ -18881,6 +18871,11 @@
       "name": "아티스트컴퍼니"
     },
     {
+      "stock_code": "041020",
+      "corp_code": "00269852",
+      "name": "폴라리스오피스"
+    },
+    {
       "stock_code": "439960",
       "corp_code": "01802928",
       "name": "코스모로보틱스"
@@ -18909,6 +18904,11 @@
       "stock_code": "179900",
       "corp_code": "00961774",
       "name": "유티아이"
+    },
+    {
+      "stock_code": "203650",
+      "corp_code": "01038693",
+      "name": "드림시큐리티"
     },
     {
       "stock_code": "403850",
