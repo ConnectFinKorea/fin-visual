@@ -1,6 +1,6 @@
 {
   "version": "1.1",
-  "generated_at": "2026-12-16T14:59:47+0000",
+  "generated_at": "2026-12-17T15:01:25+0000",
   "source": "DART OpenAPI corpCode.xml",
   "note": "시장구분(KOSPI/KOSDAQ/KONEX)은 industry_mapping.json 에서 join",
   "count": 4028,
@@ -6771,11 +6771,6 @@
       "name": "싸이버원"
     },
     {
-      "stock_code": "114840",
-      "corp_code": "00692254",
-      "name": "아이패밀리에스씨"
-    },
-    {
       "stock_code": "053050",
       "corp_code": "00351995",
       "name": "지에스이"
@@ -7639,11 +7634,6 @@
       "stock_code": "089790",
       "corp_code": "00365457",
       "name": "제이티"
-    },
-    {
-      "stock_code": "429270",
-      "corp_code": "01284751",
-      "name": "시지트로닉스"
     },
     {
       "stock_code": "436610",
@@ -10774,11 +10764,6 @@
       "stock_code": "286000",
       "corp_code": "01114559",
       "name": "씨엔티드림"
-    },
-    {
-      "stock_code": "004800",
-      "corp_code": "00117188",
-      "name": "효성"
     },
     {
       "stock_code": "003470",
@@ -16981,11 +16966,6 @@
       "name": "대한방직"
     },
     {
-      "stock_code": "222080",
-      "corp_code": "01090471",
-      "name": "SFA넥셀"
-    },
-    {
       "stock_code": "150840",
       "corp_code": "00661157",
       "name": "인트로메딕"
@@ -18141,6 +18121,11 @@
       "name": "틸론"
     },
     {
+      "stock_code": "114840",
+      "corp_code": "00692254",
+      "name": "아이패밀리에스씨"
+    },
+    {
       "stock_code": "062970",
       "corp_code": "00403766",
       "name": "한국첨단소재"
@@ -18219,6 +18204,21 @@
       "stock_code": "007680",
       "corp_code": "00111838",
       "name": "대원"
+    },
+    {
+      "stock_code": "004800",
+      "corp_code": "00117188",
+      "name": "효성"
+    },
+    {
+      "stock_code": "222080",
+      "corp_code": "01090471",
+      "name": "SFA넥셀"
+    },
+    {
+      "stock_code": "429270",
+      "corp_code": "01284751",
+      "name": "시지트로닉스"
     },
     {
       "stock_code": "058530",
