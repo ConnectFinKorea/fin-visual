@@ -1,6 +1,6 @@
 {
   "version": "1.1",
-  "generated_at": "2026-12-17T15:01:25+0000",
+  "generated_at": "2026-12-18T15:01:39+0000",
   "source": "DART OpenAPI corpCode.xml",
   "note": "시장구분(KOSPI/KOSDAQ/KONEX)은 industry_mapping.json 에서 join",
   "count": 4028,
@@ -7331,11 +7331,6 @@
       "name": "명신산업"
     },
     {
-      "stock_code": "402030",
-      "corp_code": "00601988",
-      "name": "코난테크놀로지"
-    },
-    {
       "stock_code": "090080",
       "corp_code": "00573579",
       "name": "평화산업"
@@ -7589,11 +7584,6 @@
       "stock_code": "278470",
       "corp_code": "01190568",
       "name": "에이피알"
-    },
-    {
-      "stock_code": "114810",
-      "corp_code": "00625942",
-      "name": "한솔아이원스"
     },
     {
       "stock_code": "006070",
@@ -17126,11 +17116,6 @@
       "name": "케일럼"
     },
     {
-      "stock_code": "118990",
-      "corp_code": "00876908",
-      "name": "모트렉스"
-    },
-    {
       "stock_code": "112040",
       "corp_code": "00444329",
       "name": "위메이드"
@@ -17756,11 +17741,6 @@
       "name": "캐프"
     },
     {
-      "stock_code": "061090",
-      "corp_code": "01010615",
-      "name": "세나테크놀로지"
-    },
-    {
       "stock_code": "244460",
       "corp_code": "01070149",
       "name": "올리패스"
@@ -18131,6 +18111,11 @@
       "name": "한국첨단소재"
     },
     {
+      "stock_code": "061090",
+      "corp_code": "01010615",
+      "name": "세나테크놀로지"
+    },
+    {
       "stock_code": "001520",
       "corp_code": "00117337",
       "name": "동양"
@@ -18229,6 +18214,21 @@
       "stock_code": "010950",
       "corp_code": "00138279",
       "name": "S-Oil"
+    },
+    {
+      "stock_code": "402030",
+      "corp_code": "00601988",
+      "name": "코난테크놀로지"
+    },
+    {
+      "stock_code": "114810",
+      "corp_code": "00625942",
+      "name": "한솔아이원스"
+    },
+    {
+      "stock_code": "191410",
+      "corp_code": "00843900",
+      "name": "육일씨엔에쓰"
     },
     {
       "stock_code": "052300",
@@ -20006,11 +20006,6 @@
       "name": "듀오백"
     },
     {
-      "stock_code": "191410",
-      "corp_code": "00843900",
-      "name": "육일씨엔에쓰"
-    },
-    {
       "stock_code": "351870",
       "corp_code": "00909835",
       "name": "차이커뮤니케이션"
@@ -20139,6 +20134,11 @@
       "stock_code": "122310",
       "corp_code": "00799539",
       "name": "제노레이"
+    },
+    {
+      "stock_code": "118990",
+      "corp_code": "00876908",
+      "name": "모트렉스"
     },
     {
       "stock_code": "060150",
