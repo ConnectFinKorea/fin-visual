@@ -1,9 +1,9 @@
 {
   "version": "1.1",
-  "generated_at": "2026-12-18T15:01:39+0000",
+  "generated_at": "2026-12-19T15:01:08+0000",
   "source": "DART OpenAPI corpCode.xml",
   "note": "시장구분(KOSPI/KOSDAQ/KONEX)은 industry_mapping.json 에서 join",
-  "count": 4028,
+  "count": 4029,
   "companies": [
     {
       "stock_code": "036720",
@@ -12556,11 +12556,6 @@
       "name": "큐러블"
     },
     {
-      "stock_code": "071850",
-      "corp_code": "00302582",
-      "name": "캐스텍코리아"
-    },
-    {
       "stock_code": "466690",
       "corp_code": "01784677",
       "name": "키움히어로제1호스팩"
@@ -15776,11 +15771,6 @@
       "name": "강원에너지"
     },
     {
-      "stock_code": "225570",
-      "corp_code": "01096341",
-      "name": "넥슨게임즈"
-    },
-    {
       "stock_code": "448710",
       "corp_code": "00959210",
       "name": "코츠테크놀로지"
@@ -15919,11 +15909,6 @@
       "stock_code": "054050",
       "corp_code": "00176835",
       "name": "NH농우바이오"
-    },
-    {
-      "stock_code": "142280",
-      "corp_code": "00513948",
-      "name": "녹십자엠에스"
     },
     {
       "stock_code": "146060",
@@ -17486,6 +17471,11 @@
       "name": "솔루믹스"
     },
     {
+      "stock_code": "0220W0",
+      "corp_code": "02042949",
+      "name": "한화머시너리앤서비스홀딩스"
+    },
+    {
       "stock_code": "001260",
       "corp_code": "00107066",
       "name": "남광토건"
@@ -17639,11 +17629,6 @@
       "stock_code": "007820",
       "corp_code": "00137915",
       "name": "엠엑스로보틱스"
-    },
-    {
-      "stock_code": "0220W0",
-      "corp_code": "02042949",
-      "name": "한화머시너리앤서비스홀딩스"
     },
     {
       "stock_code": "054180",
@@ -17904,11 +17889,6 @@
       "stock_code": "241690",
       "corp_code": "00531865",
       "name": "유니테크노"
-    },
-    {
-      "stock_code": "0159C0",
-      "corp_code": "01557541",
-      "name": "해드림에너지"
     },
     {
       "stock_code": "0227D0",
@@ -20081,11 +20061,6 @@
       "name": "제이케이리버스톤자기관리부동산투자회사"
     },
     {
-      "stock_code": "128940",
-      "corp_code": "00828497",
-      "name": "한미약품"
-    },
-    {
       "stock_code": "004020",
       "corp_code": "00145880",
       "name": "현대제철"
@@ -20139,6 +20114,36 @@
       "stock_code": "118990",
       "corp_code": "00876908",
       "name": "모트렉스"
+    },
+    {
+      "stock_code": "128940",
+      "corp_code": "00828497",
+      "name": "한미약품"
+    },
+    {
+      "stock_code": "071850",
+      "corp_code": "00302582",
+      "name": "캐스텍코리아"
+    },
+    {
+      "stock_code": "142280",
+      "corp_code": "00513948",
+      "name": "녹십자엠에스"
+    },
+    {
+      "stock_code": "0159C0",
+      "corp_code": "01557541",
+      "name": "해드림에너지"
+    },
+    {
+      "stock_code": "225570",
+      "corp_code": "01096341",
+      "name": "넥슨게임즈"
+    },
+    {
+      "stock_code": "0012G0",
+      "corp_code": "01706509",
+      "name": "다비오"
     },
     {
       "stock_code": "060150",
