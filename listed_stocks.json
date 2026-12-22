@@ -1,9 +1,9 @@
 {
   "version": "1.1",
-  "generated_at": "2026-12-21T15:02:55+0000",
+  "generated_at": "2026-12-22T14:59:32+0000",
   "source": "DART OpenAPI corpCode.xml",
   "note": "시장구분(KOSPI/KOSDAQ/KONEX)은 industry_mapping.json 에서 join",
-  "count": 4029,
+  "count": 4030,
   "companies": [
     {
       "stock_code": "036720",
@@ -10121,11 +10121,6 @@
       "name": "동구바이오제약"
     },
     {
-      "stock_code": "086450",
-      "corp_code": "00114808",
-      "name": "동국제약"
-    },
-    {
       "stock_code": "080000",
       "corp_code": "00455981",
       "name": "에스엔유프리시젼"
@@ -13026,11 +13021,6 @@
       "name": "가비아"
     },
     {
-      "stock_code": "168330",
-      "corp_code": "00923792",
-      "name": "내츄럴엔도텍"
-    },
-    {
       "stock_code": "372800",
       "corp_code": "01429840",
       "name": "아이티아이즈"
@@ -13994,11 +13984,6 @@
       "stock_code": "066970",
       "corp_code": "00398701",
       "name": "엘앤에프"
-    },
-    {
-      "stock_code": "226590",
-      "corp_code": "01022142",
-      "name": "엠디바이스"
     },
     {
       "stock_code": "336040",
@@ -15436,11 +15421,6 @@
       "name": "LS네트웍스"
     },
     {
-      "stock_code": "014190",
-      "corp_code": "00128175",
-      "name": "원익큐브"
-    },
-    {
       "stock_code": "001290",
       "corp_code": "00112059",
       "name": "상상인증권"
@@ -16429,11 +16409,6 @@
       "stock_code": "277070",
       "corp_code": "00616962",
       "name": "린드먼아시아"
-    },
-    {
-      "stock_code": "080420",
-      "corp_code": "00480048",
-      "name": "모다이노칩"
     },
     {
       "stock_code": "442900",
@@ -17511,6 +17486,11 @@
       "name": "유비온"
     },
     {
+      "stock_code": "226590",
+      "corp_code": "01022142",
+      "name": "엠디바이스"
+    },
+    {
       "stock_code": "002000",
       "corp_code": "00159005",
       "name": "생고뱅코리아홀딩스"
@@ -17644,11 +17624,6 @@
       "stock_code": "205500",
       "corp_code": "01042429",
       "name": "원"
-    },
-    {
-      "stock_code": "263700",
-      "corp_code": "01187148",
-      "name": "원익에이치앤엑스"
     },
     {
       "stock_code": "418620",
@@ -18981,6 +18956,51 @@
       "name": "HLB글로벌"
     },
     {
+      "stock_code": "004440",
+      "corp_code": "00109806",
+      "name": "삼일씨엔에스"
+    },
+    {
+      "stock_code": "086450",
+      "corp_code": "00114808",
+      "name": "DK센텔리안"
+    },
+    {
+      "stock_code": "014190",
+      "corp_code": "00128175",
+      "name": "원익큐브"
+    },
+    {
+      "stock_code": "0159C0",
+      "corp_code": "01557541",
+      "name": "해드림에너지"
+    },
+    {
+      "stock_code": "027040",
+      "corp_code": "00130587",
+      "name": "서울전자통신"
+    },
+    {
+      "stock_code": "168330",
+      "corp_code": "00923792",
+      "name": "내츄럴엔도텍"
+    },
+    {
+      "stock_code": "263700",
+      "corp_code": "01187148",
+      "name": "원익에이치앤엑스"
+    },
+    {
+      "stock_code": "080420",
+      "corp_code": "00480048",
+      "name": "모다이노칩"
+    },
+    {
+      "stock_code": "480200",
+      "corp_code": "01860700",
+      "name": "인터엑스"
+    },
+    {
       "stock_code": "237750",
       "corp_code": "00525864",
       "name": "피앤씨테크"
@@ -19049,11 +19069,6 @@
       "stock_code": "072990",
       "corp_code": "00527464",
       "name": "에이치시티"
-    },
-    {
-      "stock_code": "004440",
-      "corp_code": "00109806",
-      "name": "삼일씨엔에스"
     },
     {
       "stock_code": "131100",
@@ -19319,11 +19334,6 @@
       "stock_code": "085620",
       "corp_code": "00112332",
       "name": "미래에셋생명"
-    },
-    {
-      "stock_code": "027040",
-      "corp_code": "00130587",
-      "name": "서울전자통신"
     },
     {
       "stock_code": "057050",
@@ -19619,6 +19629,11 @@
       "stock_code": "0200G0",
       "corp_code": "02029258",
       "name": "한국제17호스팩"
+    },
+    {
+      "stock_code": "158430",
+      "corp_code": "00595182",
+      "name": "아톤"
     },
     {
       "stock_code": "058850",
@@ -20071,11 +20086,6 @@
       "name": "HT로보틱스"
     },
     {
-      "stock_code": "158430",
-      "corp_code": "00595182",
-      "name": "아톤"
-    },
-    {
       "stock_code": "386380",
       "corp_code": "01586923",
       "name": "스카이랩스"
@@ -20129,11 +20139,6 @@
       "stock_code": "142280",
       "corp_code": "00513948",
       "name": "녹십자엠에스"
-    },
-    {
-      "stock_code": "0159C0",
-      "corp_code": "01557541",
-      "name": "해드림에너지"
     },
     {
       "stock_code": "225570",
