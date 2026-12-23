@@ -1,9 +1,9 @@
 {
   "version": "1.1",
-  "generated_at": "2026-12-22T14:59:32+0000",
+  "generated_at": "2026-12-23T15:03:53+0000",
   "source": "DART OpenAPI corpCode.xml",
   "note": "시장구분(KOSPI/KOSDAQ/KONEX)은 industry_mapping.json 에서 join",
-  "count": 4030,
+  "count": 4031,
   "companies": [
     {
       "stock_code": "036720",
@@ -9816,11 +9816,6 @@
       "name": "쇼박스"
     },
     {
-      "stock_code": "004920",
-      "corp_code": "00127158",
-      "name": "씨아이테크"
-    },
-    {
       "stock_code": "065710",
       "corp_code": "00220622",
       "name": "서호전기"
@@ -14656,11 +14651,6 @@
       "name": "제테마"
     },
     {
-      "stock_code": "352480",
-      "corp_code": "01226410",
-      "name": "씨앤씨인터내셔널"
-    },
-    {
       "stock_code": "304360",
       "corp_code": "01258020",
       "name": "에스바이오메딕스"
@@ -18561,11 +18551,6 @@
       "name": "CJ ENM"
     },
     {
-      "stock_code": "212310",
-      "corp_code": "01085442",
-      "name": "오건에코텍"
-    },
-    {
       "stock_code": "200350",
       "corp_code": "00990819",
       "name": "스튜디오쏠쏠"
@@ -18779,6 +18764,11 @@
       "stock_code": "255440",
       "corp_code": "00875307",
       "name": "야스"
+    },
+    {
+      "stock_code": "212310",
+      "corp_code": "01085442",
+      "name": "오건에코텍"
     },
     {
       "stock_code": "134580",
@@ -19416,11 +19406,6 @@
       "name": "노루페인트"
     },
     {
-      "stock_code": "301300",
-      "corp_code": "00403793",
-      "name": "바이브컴퍼니"
-    },
-    {
       "stock_code": "340810",
       "corp_code": "01315042",
       "name": "시선AI"
@@ -19634,6 +19619,26 @@
       "stock_code": "158430",
       "corp_code": "00595182",
       "name": "아톤"
+    },
+    {
+      "stock_code": "004920",
+      "corp_code": "00127158",
+      "name": "씨아이테크"
+    },
+    {
+      "stock_code": "301300",
+      "corp_code": "00403793",
+      "name": "바이브컴퍼니"
+    },
+    {
+      "stock_code": "352480",
+      "corp_code": "01226410",
+      "name": "씨앤씨인터내셔널"
+    },
+    {
+      "stock_code": "273940",
+      "corp_code": "01135039",
+      "name": "데스틴파워"
     },
     {
       "stock_code": "058850",
