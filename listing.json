@@ -1,10 +1,15 @@
 {
-  "timestamp": "2026-12-23T23:14:17+0900",
-  "reference_date": "2026-12-23",
+  "timestamp": "2026-12-24T23:13:30+0900",
+  "reference_date": "2026-12-24",
   "source": "KRX KIND",
   "window_months": 3,
   "spac_excluded": true,
   "new_listings": [
+    {
+      "name": "제논",
+      "date": "2026-12-24",
+      "sector": "소프트웨어 개발 및 공급업"
+    },
     {
       "name": "엠디에스코리아",
       "date": "2026-12-23",
@@ -174,11 +179,6 @@
       "name": "빅웨이브로보틱스",
       "date": "2026-09-29",
       "sector": "소프트웨어 개발 및 공급업"
-    },
-    {
-      "name": "와이즈플래닛컴퍼니",
-      "date": "2026-09-23",
-      "sector": "기타 생활용품 소매업"
     }
   ],
   "delistings": [
