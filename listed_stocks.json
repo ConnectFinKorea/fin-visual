@@ -1,9 +1,9 @@
 {
   "version": "1.1",
-  "generated_at": "2026-12-23T15:03:53+0000",
+  "generated_at": "2026-12-24T15:02:34+0000",
   "source": "DART OpenAPI corpCode.xml",
   "note": "시장구분(KOSPI/KOSDAQ/KONEX)은 industry_mapping.json 에서 join",
-  "count": 4031,
+  "count": 4032,
   "companies": [
     {
       "stock_code": "036720",
@@ -6949,11 +6949,6 @@
       "stock_code": "051780",
       "corp_code": "00296324",
       "name": "큐로홀딩스"
-    },
-    {
-      "stock_code": "396270",
-      "corp_code": "01515864",
-      "name": "넥스트칩"
     },
     {
       "stock_code": "372290",
@@ -15106,11 +15101,6 @@
       "name": "일신바이오"
     },
     {
-      "stock_code": "078940",
-      "corp_code": "00501970",
-      "name": "퀀타피아"
-    },
-    {
       "stock_code": "023790",
       "corp_code": "00172945",
       "name": "동일스틸럭스"
@@ -16019,11 +16009,6 @@
       "stock_code": "0088M0",
       "corp_code": "01780608",
       "name": "메쥬"
-    },
-    {
-      "stock_code": "009730",
-      "corp_code": "00116426",
-      "name": "이렘"
     },
     {
       "stock_code": "005440",
@@ -17481,14 +17466,14 @@
       "name": "엠디바이스"
     },
     {
+      "stock_code": "078940",
+      "corp_code": "00501970",
+      "name": "퀀타피아"
+    },
+    {
       "stock_code": "002000",
       "corp_code": "00159005",
       "name": "생고뱅코리아홀딩스"
-    },
-    {
-      "stock_code": "363250",
-      "corp_code": "01437858",
-      "name": "진시스템"
     },
     {
       "stock_code": "070300",
@@ -17649,11 +17634,6 @@
       "stock_code": "0015N0",
       "corp_code": "01381805",
       "name": "아로마티카"
-    },
-    {
-      "stock_code": "033790",
-      "corp_code": "00276083",
-      "name": "피노"
     },
     {
       "stock_code": "127120",
@@ -18194,6 +18174,11 @@
       "stock_code": "031440",
       "corp_code": "00274933",
       "name": "신세계푸드"
+    },
+    {
+      "stock_code": "396270",
+      "corp_code": "01515864",
+      "name": "넥스트칩"
     },
     {
       "stock_code": "203690",
@@ -19861,6 +19846,21 @@
       "name": "대아티아이"
     },
     {
+      "stock_code": "033790",
+      "corp_code": "00276083",
+      "name": "피노"
+    },
+    {
+      "stock_code": "363250",
+      "corp_code": "01437858",
+      "name": "진시스템"
+    },
+    {
+      "stock_code": "0159M0",
+      "corp_code": "00566418",
+      "name": "엠디에스코리아"
+    },
+    {
       "stock_code": "452200",
       "corp_code": "01689035",
       "name": "민테크"
@@ -20079,6 +20079,11 @@
       "stock_code": "204210",
       "corp_code": "01035289",
       "name": "제이케이리버스톤자기관리부동산투자회사"
+    },
+    {
+      "stock_code": "009730",
+      "corp_code": "00116426",
+      "name": "이렘"
     },
     {
       "stock_code": "004020",
