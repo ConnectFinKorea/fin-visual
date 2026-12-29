@@ -19,7 +19,7 @@
   --green: #22A06B;
   --burgundy: #800020;                       /* 로고 차트 SVG 그대로 유지 */
   --header-h: 52px;
-  --sidebar-w: 100px;
+  --sidebar-w: 124px;                        /* 'Secondary Market' 한 줄 (120px~) + 여유 */
 }
 
 html, body {
@@ -839,6 +839,88 @@ table.newreg tbody tr:last-child td { border-bottom: none; }
   overflow: hidden; text-overflow: ellipsis; }
 .newreg .nr-neg { color: var(--red); }
 .newreg .nr-null { color: var(--text-3); }
+
+/* ============ 사모펀드 페이지 (Market · Primary Market) ============ */
+/* KPI 4칸 — 필터 결과 기준 */
+.pef-kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 12px; }
+.pef-kpi { background: var(--primary-bg); padding: 12px 16px; gap: 6px; align-items: baseline; }
+.pef-kpi .kpi-label { color: var(--text-2); font-size: 12px; margin-right: auto; }
+.pef-kpi .kpi-value { font-size: 24px; color: var(--primary-dark); }
+.pef-kpi .kpi-unit { font-size: 12px; margin-left: 0; }
+
+/* 적용 중 필터 안내줄 */
+.pef-flt-bar { display: flex; align-items: center; gap: 8px; margin: 0 auto 8px;
+  font-size: 11px; color: var(--text-2); }
+.pef-flt-bar[hidden] { display: none; }
+.pef-flt-bar b { color: var(--primary-dark); }
+.pef-flt-bar button { height: 22px; padding: 0 8px; border: 1px solid var(--border); border-radius: 6px;
+  background: var(--card); font-size: 10.5px; color: var(--text-2); cursor: pointer; }
+.pef-flt-bar button:hover { border-color: var(--primary); color: var(--primary); }
+
+/* 표 — Dart 신규등록 표(table.newreg) 스타일 재사용. 같은 펀드 행은 묶어 보이도록 구분선 조정 */
+table.pef-table { min-width: 820px; }
+table.pef-table tbody td { border-bottom: none; border-top: 1px solid var(--border-soft);
+  vertical-align: top; }          /* 2줄인 PEF명칭 칸과 첫 줄 높이 맞춤 */
+/* 표 제목: 2pt 키움 + 금액 단위 한 줄로(다른 제목과 높이 정렬) */
+table.pef-table thead th { font-size: calc(10px + 2pt); vertical-align: middle; }
+table.pef-table thead .th-unit { display: inline; margin: 0 0 0 2px; font-size: 0.8em; }
+table.pef-table tbody tr.pef-first td { border-top-color: var(--border); }
+table.pef-table tbody tr:first-child td { border-top: none; }
+table.pef-table tbody td.pef-blank { border-top-color: transparent; }
+.pef-table .td-name { max-width: 170px; overflow: hidden; text-overflow: ellipsis; }
+.pef-table .td-fund, .pef-table .td-co, .pef-table .td-type {
+  text-align: left; overflow: hidden; text-overflow: ellipsis; }
+.pef-table .td-fund { color: var(--text); max-width: 230px; }
+/* PEF명칭 + 아래 회색 1pt 작은 줄(등록일 (만기) · 약정액) */
+.pef-table .pef-fund-name, .pef-table .pef-fund-sub {
+  display: block; max-width: 230px; overflow: hidden; text-overflow: ellipsis; }
+.pef-table .pef-fund-sub { margin-top: 2px; font-size: calc(1em - 1pt); color: var(--text-3);
+  font-variant-numeric: tabular-nums; }
+.pef-table .td-co { font-weight: 600; color: var(--text); max-width: 180px; }
+.pef-table .td-type { color: var(--text-2); max-width: 150px; }
+.pef-table .td-src { text-align: center; }
+.pef-table .pef-unk { text-align: left; color: var(--text-3); }
+.pef-table .amt-empty { text-align: center; }
+.pef-est { color: var(--text-3); font-size: 9.5px; }
+.pef-src { color: var(--primary); font-size: 10px; font-weight: 600; text-decoration: none; }
+.pef-src:hover { text-decoration: underline; }
+
+/* 열 제목 필터 버튼 ▾ (활성 = 파란 바탕) */
+.flt-btn { margin-left: 4px; padding: 0 4px; height: 16px; border: 1px solid var(--border); border-radius: 4px;
+  background: var(--card); color: var(--text-3); font-size: 9px; line-height: 14px; cursor: pointer;
+  vertical-align: middle; }
+.flt-btn:hover { border-color: var(--primary); color: var(--primary); }
+.flt-btn.on { background: var(--primary); border-color: var(--primary); color: #fff; }
+
+/* 필터 패널 (엑셀 자동필터 방식) */
+.flt-panel { position: fixed; z-index: 200; width: 270px; padding: 8px; background: var(--card);
+  border: 1px solid var(--border); border-radius: 8px; box-shadow: 0 8px 20px rgba(27,101,182,0.16);
+  font-size: 11.5px; }
+.main > .flt-panel { max-width: none; margin: 0; }
+.flt-search { width: 100%; height: 28px; padding: 0 8px; border: 1px solid var(--border); border-radius: 6px;
+  font-size: 11.5px; color: var(--text); outline: none; }
+.flt-search:focus { border-color: var(--primary); box-shadow: 0 0 0 2px var(--primary-light); }
+.flt-list { max-height: 240px; overflow-y: auto; }
+.flt-item { display: flex; align-items: center; gap: 6px; padding: 4px 2px; border-radius: 4px; cursor: pointer; }
+.flt-item[hidden] { display: none; }
+.flt-item:hover { background: var(--primary-bg); }
+.flt-item input { margin: 0; flex-shrink: 0; accent-color: var(--primary); }
+.flt-all { margin-top: 6px; padding-bottom: 5px; border-bottom: 1px solid var(--border-soft); font-weight: 600; }
+.flt-val { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); }
+.flt-cnt { color: var(--text-3); font-size: 10px; font-variant-numeric: tabular-nums; }
+.flt-empty { padding: 12px; text-align: center; color: var(--text-3); }
+.flt-empty[hidden] { display: none; }
+.flt-actions { display: flex; gap: 6px; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--border-soft); }
+.flt-actions button { height: 26px; padding: 0 10px; border: 1px solid var(--border); border-radius: 6px;
+  background: var(--card); font-size: 11px; color: var(--text-2); cursor: pointer; }
+.flt-actions .flt-clear { margin-right: auto; padding: 0 4px; border: none; color: var(--text-3); }
+.flt-actions .flt-clear:hover { color: var(--primary); }
+.flt-actions .flt-ok { background: var(--primary); border-color: var(--primary); color: #fff; font-weight: 700; }
+.flt-actions .flt-ok:disabled { opacity: 0.45; cursor: default; }
+
+@media (max-width: 900px) {
+  .pef-kpis { grid-template-columns: 1fr 1fr; }
+}
 
 /* ============ 매출액 페이지 행 (6컬럼 그리드) ============ */
 .rev-row {

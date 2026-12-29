@@ -2,16 +2,20 @@
 const NAV = {
   market: {
     label: "Market",
+    landing: "market-cap",   // 상단 Market 클릭 시 진입 페이지 (사모펀드 화면 구성 전까지 Tree Map)
     groups: [
-      { name: "Equity",    items: [
-        { id: "market-cap",     label: "시가총액" },
-        { id: "market-amount",  label: "변동액" },
-        { id: "market-listing", label: "신규상장/폐지" },
-        { id: "market-newreg",  label: "신규등록" },
+      { name: "Primary Market", items: [
+        { id: "market-pef",     label: "사모펀드" },
+        { id: "market-listing", label: "IPO" },
+      ]},
+      { name: "Secondary Market", items: [
+        { id: "market-cap",     label: "Tree Map" },
+        { id: "market-amount",  label: "회사검색" },
       ]},
       { name: "Financial", items: [
         { id: "market-revenue",   label: "매출액" },
         { id: "market-fin-status",label: "재무현황" },
+        { id: "market-newreg",    label: "Dart 신규등록" },
       ]},
     ],
   },
@@ -112,17 +116,25 @@ const TOP_INDUSTRIES = [
 // URL 경로 → pageId 매핑 (트리 구조)
 const ROUTES = {
   "/":                                       "home",
-  "/market":                                 "market-cap",       // 그룹 진입 시 첫 항목
-  "/market/equity":                          "market-cap",
-  "/market/equity/market-cap":               "market-cap",
-  "/market/equity/amount":                   "market-amount",
-  "/market/equity/change":                   "market-amount",  // 구 URL 호환
-  "/market/equity/listing":                  "market-listing",
-  "/market/equity/newreg":                   "market-newreg",
+  "/market":                                 "market-cap",       // NAV.market.landing
+  "/market/primary":                         "market-pef",       // 그룹 진입 시 첫 항목
+  "/market/primary/private-equity":          "market-pef",
+  "/market/primary/ipo":                     "market-listing",
+  "/market/secondary":                       "market-cap",
+  "/market/secondary/market-cap":            "market-cap",
+  "/market/secondary/amount":                "market-amount",
   "/market/financial":                       "market-revenue",
   "/market/financial/revenue":               "market-revenue",
   "/market/financial/financial-status":      "market-fin-status",
-  "/market/financial/operating-income":      "market-fin-status",  // 구 URL 호환
+  "/market/financial/dart-new":              "market-newreg",
+  // 구 URL 호환 (2026-12 Equity → Primary/Secondary Market 개편 전 경로)
+  "/market/equity":                          "market-cap",
+  "/market/equity/market-cap":               "market-cap",
+  "/market/equity/amount":                   "market-amount",
+  "/market/equity/change":                   "market-amount",
+  "/market/equity/listing":                  "market-listing",
+  "/market/equity/newreg":                   "market-newreg",
+  "/market/financial/operating-income":      "market-fin-status",
   "/valuation":                              "val-trading",
   "/valuation/equity":                       "val-trading",
   "/valuation/equity/trading":               "val-trading",
@@ -146,12 +158,13 @@ const ROUTES = {
 // pageId → URL 정규형 (가장 구체적인 경로)
 const PAGE_TO_URL = {
   "home":            "/",
-  "market-cap":      "/market/equity/market-cap",
-  "market-amount":   "/market/equity/amount",
-  "market-listing":  "/market/equity/listing",
-  "market-newreg":   "/market/equity/newreg",
+  "market-pef":      "/market/primary/private-equity",
+  "market-listing":  "/market/primary/ipo",
+  "market-cap":      "/market/secondary/market-cap",
+  "market-amount":   "/market/secondary/amount",
   "market-revenue":    "/market/financial/revenue",
   "market-fin-status": "/market/financial/financial-status",
+  "market-newreg":     "/market/financial/dart-new",
   "val-trading":     "/valuation/equity/trading",
   "val-income":      "/valuation/equity/income",
   "val-rcps":        "/valuation/mezzanine/rcps",
@@ -169,12 +182,13 @@ const PAGE_TO_URL = {
 // pageId → 브라우저 탭 타이틀
 const PAGE_TITLES = {
   "home":            "FinVisual",
-  "market-cap":      "시가총액 · FinVisual",
-  "market-amount":   "변동액 · FinVisual",
-  "market-listing":  "신규상장/폐지 · FinVisual",
-  "market-newreg":   "신규등록 · FinVisual",
+  "market-pef":      "사모펀드 · FinVisual",
+  "market-listing":  "IPO · FinVisual",
+  "market-cap":      "Tree Map · FinVisual",
+  "market-amount":   "회사검색 · FinVisual",
   "market-revenue":    "매출액 · FinVisual",
   "market-fin-status": "재무현황 · FinVisual",
+  "market-newreg":     "Dart 신규등록 · FinVisual",
   "val-trading":     "Trading Multiple · FinVisual",
   "val-income":      "Income Approach · FinVisual",
   "val-rcps":        "RCPS · FinVisual",
@@ -282,7 +296,7 @@ const MACRO_URL_FALLBACK = "/data/macro.json";   // 로컬/시드 fallback (data
 
 async function renderMarketCap() {
   $main.innerHTML = `
-    <div class="page-title">시가총액 트리맵 <span class="crumb">/ Market · Equity</span></div>
+    <div class="page-title">Tree Map <span class="crumb">/ Market · Secondary Market</span></div>
     <div class="treemap-meta">
       <span id="tm-status">데이터 로딩 중...</span>
       <span class="treemap-legend">
@@ -700,8 +714,8 @@ window.addEventListener("resize", () => {
   _resizeTimer = setTimeout(() => renderMarketCap(), 200);
 });
 
-// ============== 변동액 페이지 (Market · Equity · 변동액) ==============
-// 시가총액 트리맵과 동일 데이터 (snapshot.json + industry_mapping.json) 사용.
+// ============== 회사검색 페이지 (Market · Secondary Market · 회사검색, 구 변동액) ==============
+// Tree Map(시가총액 트리맵)과 동일 데이터 (snapshot.json + industry_mapping.json) 사용.
 // 좌: 산업별 변동, 우: 회사별 변동 (산업 선택 시).
 async function renderMarketAmount() {
   $main.innerHTML = `<div class="amt-loading" id="amt-loading">데이터 로딩 중...</div>`;
@@ -800,13 +814,13 @@ function drawAmountTables(data, snapshot) {
   const allDelta = allMcap - allPrev;
   const allPct   = allPrev > 0 ? (allDelta / allPrev * 100) : 0;
 
-  // 좌측 툴바: 변동액 타이틀 + 업데이트 시각 (우측 검색바와 같은 높이)
+  // 좌측 툴바: 회사검색 타이틀 + 업데이트 시각 (우측 검색바와 같은 높이)
   const ts = new Date(snapshot.timestamp || Date.now()).toLocaleString("ko-KR");
   const statusText = `${data.totalCount.toLocaleString()}개 종목 · 업데이트 ${ts}`;
 
   let leftHtml = `
     <div class="amount-toolbar amount-title-bar">
-      <div class="page-title">변동액 <span class="crumb">/ Market · Equity</span></div>
+      <div class="page-title">회사검색 <span class="crumb">/ Market · Secondary Market</span></div>
       <div class="amount-meta">${escapeHtml(statusText)}</div>
     </div>
     <div class="amount-card">
@@ -1022,7 +1036,294 @@ function drawCompanyTable(industryName, data, selectedCompany) {
   $tbl.innerHTML = html;
 }
 
-// ============== 신규상장/폐지 페이지 (Market · Equity · Listing) ==============
+// ============== 사모펀드 페이지 (Market · Primary Market · 사모펀드) ==============
+// 데이터: main 브랜치 data/pef_funds.json (정적 · 엑셀 변환 .claude/pef_site/export_pef_json.py)
+//   { as_of, unit:"억원", source, funds:[{gp, name, reg, term, commit,
+//                                         inv:[{co, date, amt, type, src}]}] }
+//   gp = 엑셀 B열 GP명 그대로 · funds 순서 = 약정액 큰 순 · inv 빈 배열 = 투자처 미확인 펀드
+// 화면: KPI(필터 결과 기준) → 투자 내역 표(투자 1건 = 1행).
+//   GP명·PEF명칭·투자회사·투자형태 열 제목 ▾ = 엑셀 자동필터 방식(검색 + 값 체크, 다른 열 필터 반영)
+const PEF_URL = "/data/pef_funds.json";
+const PEF_PAGE_SIZE = 15;
+const PEF_NONE_CO = "(투자처 미확인)";
+const PEF_BLANK = "(빈 값)";
+const PEF_COLS = {
+  gp:   { label: "GP명",    get: r => r.f.gp },
+  name: { label: "PEF명칭", get: r => r.f.name },
+  co:   { label: "투자회사", get: r => (r.inv ? r.inv.co : PEF_NONE_CO) },
+  type: { label: "투자형태", get: r => (r.inv && r.inv.type) || PEF_BLANK },
+};
+let pefCache = null;
+let pefPanel = null;   // 열린 필터 패널 { el, col }
+
+async function fetchPef() {
+  if (pefCache) return pefCache;
+  const r = await fetch(PEF_URL);
+  if (!r.ok) throw new Error("pef_funds.json 로드 실패");
+  pefCache = await r.json();
+  return pefCache;
+}
+
+function pefClosePanel() {
+  if (pefPanel) { pefPanel.el.remove(); pefPanel = null; }
+}
+// 필터 패널: 바깥 클릭·Esc 로 닫기 (전역 1회 등록)
+document.addEventListener("mousedown", e => {
+  if (pefPanel && !pefPanel.el.contains(e.target) && !e.target.closest(".flt-btn")) pefClosePanel();
+});
+document.addEventListener("keydown", e => { if (e.key === "Escape") pefClosePanel(); });
+
+async function renderPrivateEquity() {
+  pefClosePanel();
+  $main.innerHTML = `<div class="amt-loading">데이터 로딩 중...</div>`;
+  let data;
+  try {
+    data = await fetchPef();
+  } catch (err) {
+    $main.innerHTML = `<div class="amt-loading" style="color:var(--red)">로드 실패: ${escapeHtml(err.message)}</div>`;
+    return;
+  }
+  if (currentPage !== "market-pef") return;   // 로딩 중 다른 페이지로 이동
+
+  const funds = data.funds || [];
+  const rows = [];                             // 투자 1건 = 1행, 미확인 펀드 = 1행(inv:null)
+  funds.forEach(f => {
+    if (!f.inv.length) rows.push({ f, inv: null });
+    else f.inv.forEach(inv => rows.push({ f, inv }));
+  });
+  const asOf = (data.as_of || "").slice(0, 7).replace("-", ".");
+  const th = (col, cls) => `<th class="${cls}">${PEF_COLS[col].label}<button type="button"
+      class="flt-btn" data-col="${col}" title="${PEF_COLS[col].label} 필터">▾</button></th>`;
+
+  $main.innerHTML = `
+    <div class="amount-toolbar amount-title-bar">
+      <div class="page-title">사모펀드 <span class="crumb">/ Market · Primary Market</span></div>
+      <div class="amount-meta">기관전용 사모집합투자기구 ${funds.length.toLocaleString()}개 · ${escapeHtml(asOf)}월말 기준</div>
+    </div>
+
+    <div class="pef-kpis" id="pef-kpis"></div>
+    <div id="pef-fund-info"></div>
+    <div class="pef-flt-bar" id="pef-flt-bar" hidden></div>
+
+    <div class="newreg-tablewrap">
+      <table class="newreg pef-table">
+        <thead>
+          <tr>
+            ${th("gp", "l")}
+            ${th("name", "l")}
+            ${th("co", "l")}
+            <th class="c">투자일</th>
+            <th>금액<span class="th-unit">(억원)</span></th>
+            ${th("type", "l")}
+            <th class="c">출처</th>
+          </tr>
+        </thead>
+        <tbody id="pef-body"></tbody>
+      </table>
+    </div>
+    <div class="listing-pager" id="pef-pager"></div>
+    <div class="amount-footnote">
+      자료: ${escapeHtml(data.source || "")} · 금액 단위 억원 · 펀드 순서 = 약정액 큰 순 ·
+      열 제목 ▾ = 필터 · GP 수는 공동 업무집행사원 포함 ·
+      투자형태 '(추정)' = 공시·기사로 확정되지 않은 추정 · 같은 투자 건이 여러 펀드에 나뉘어 기재될 수 있음
+    </div>
+  `;
+
+  const filters = { gp: null, name: null, co: null, type: null };   // null = 필터 없음, Set = 선택값
+  const pass = (r, skip) => Object.keys(filters).every(k =>
+    k === skip || !filters[k] || filters[k].has(PEF_COLS[k].get(r)));
+
+  function draw() {
+    const view = rows.filter(r => pass(r));
+    drawPefKpis(view);
+    const fundSet = new Set(view.map(r => r.f));
+    drawPefFundInfo(fundSet.size === 1 ? [...fundSet][0] : null);
+    // 열 제목 ▾ 활성 표시 + 적용 중 필터 안내줄
+    const on = Object.keys(filters).filter(k => filters[k]);
+    $main.querySelectorAll(".flt-btn").forEach(b => b.classList.toggle("on", !!filters[b.dataset.col]));
+    const $bar = document.getElementById("pef-flt-bar");
+    $bar.hidden = !on.length;
+    $bar.innerHTML = on.length
+      ? `필터 적용: <b>${on.map(k => PEF_COLS[k].label).join(" · ")}</b>
+         <button type="button" id="pef-flt-reset">모두 해제</button>` : "";
+    if (on.length) document.getElementById("pef-flt-reset").onclick = () => {
+      Object.keys(filters).forEach(k => { filters[k] = null; });
+      draw();
+    };
+    paginateListing(view, "pef-body", "pef-pager", pefRow, {
+      pageSize: PEF_PAGE_SIZE,
+      empty: `<tr><td colspan="7" class="amt-empty">조건에 맞는 데이터가 없습니다.</td></tr>`,
+    });
+  }
+
+  $main.querySelectorAll(".flt-btn").forEach(btn => btn.addEventListener("click", () => {
+    const col = btn.dataset.col;
+    if (pefPanel && pefPanel.col === col) { pefClosePanel(); return; }
+    openPefFilter(col, btn, rows.filter(r => pass(r, col)), filters[col], sel => {
+      filters[col] = sel;
+      draw();
+    });
+  }));
+  $main.addEventListener("scroll", pefClosePanel, { passive: true });
+
+  draw();
+}
+
+// 엑셀 자동필터 방식 패널. base = 다른 열 필터를 통과한 행, cur = 이 열의 현재 선택(Set|null)
+function openPefFilter(col, btn, base, cur, apply) {
+  pefClosePanel();
+  const get = PEF_COLS[col].get;
+  const counts = new Map();
+  base.forEach(r => { const v = get(r); counts.set(v, (counts.get(v) || 0) + 1); });
+  const isSpecial = v => v === PEF_NONE_CO || v === PEF_BLANK;
+  const values = [...counts.keys()].sort((a, b) =>
+    (isSpecial(a) - isSpecial(b)) || a.localeCompare(b, "ko"));
+  const initial = () => (cur ? values.filter(v => cur.has(v)) : values);
+  const checked = new Set(initial());
+  let q = "";
+
+  const el = document.createElement("div");
+  el.className = "flt-panel";
+  el.innerHTML = `
+    <input class="flt-search" type="text" placeholder="${PEF_COLS[col].label} 검색" autocomplete="off" />
+    <label class="flt-item flt-all"><input type="checkbox" /><span class="flt-val">(모두 선택)</span></label>
+    <div class="flt-list">${values.map((v, i) => `<label class="flt-item">
+      <input type="checkbox" data-i="${i}" />
+      <span class="flt-val" title="${escapeAttr(v)}">${escapeHtml(v)}</span>
+      <span class="flt-cnt">${counts.get(v).toLocaleString()}</span></label>`).join("")}</div>
+    <div class="flt-empty" hidden>검색 결과가 없습니다.</div>
+    <div class="flt-actions">
+      <button type="button" class="flt-clear">필터 해제</button>
+      <button type="button" class="flt-cancel">취소</button>
+      <button type="button" class="flt-ok">확인</button>
+    </div>`;
+  $main.appendChild(el);   // position:fixed — 페이지 이동 시 $main 과 함께 사라짐
+  pefPanel = { el, col };
+
+  const rect = btn.getBoundingClientRect();
+  const W = el.offsetWidth, H = el.offsetHeight;
+  el.style.left = Math.max(8, Math.min(rect.left - 8, window.innerWidth - W - 8)) + "px";
+  el.style.top = (rect.bottom + 4 + H > window.innerHeight
+    ? Math.max(8, rect.top - H - 4) : rect.bottom + 4) + "px";
+
+  const items = [...el.querySelectorAll(".flt-list .flt-item")];
+  const boxes = items.map(it => it.querySelector("input"));
+  const $all = el.querySelector(".flt-all input");
+  const $q = el.querySelector(".flt-search");
+  const $ok = el.querySelector(".flt-ok");
+  const $empty = el.querySelector(".flt-empty");
+  const visible = () => values.map((_, i) => i).filter(i => !q || values[i].toLowerCase().includes(q));
+
+  function sync() {
+    const vis = visible();
+    const visSet = new Set(vis);
+    items.forEach((it, i) => { it.hidden = !visSet.has(i); boxes[i].checked = checked.has(values[i]); });
+    const n = vis.filter(i => checked.has(values[i])).length;
+    $all.checked = vis.length > 0 && n === vis.length;
+    $all.indeterminate = n > 0 && n < vis.length;
+    $empty.hidden = vis.length > 0;
+    $ok.disabled = n === 0;
+  }
+  // 검색하면 검색 결과 전체 선택(엑셀과 동일), 검색어 지우면 원래 선택으로
+  $q.addEventListener("input", () => {
+    q = $q.value.trim().toLowerCase();
+    checked.clear();
+    (q ? visible().map(i => values[i]) : initial()).forEach(v => checked.add(v));
+    sync();
+  });
+  $q.addEventListener("keydown", e => { if (e.key === "Enter" && !$ok.disabled) $ok.click(); });
+  $all.addEventListener("change", () => {
+    visible().forEach(i => ($all.checked ? checked.add(values[i]) : checked.delete(values[i])));
+    sync();
+  });
+  el.querySelector(".flt-list").addEventListener("change", e => {
+    const v = values[+e.target.dataset.i];
+    if (e.target.checked) checked.add(v); else checked.delete(v);
+    sync();
+  });
+  $ok.addEventListener("click", () => {
+    const pool = q ? visible().map(i => values[i]) : values;   // 검색 중이면 보이는 값만
+    const sel = pool.filter(v => checked.has(v));
+    pefClosePanel();
+    apply(sel.length === values.length ? null : new Set(sel));
+  });
+  el.querySelector(".flt-cancel").addEventListener("click", pefClosePanel);
+  el.querySelector(".flt-clear").addEventListener("click", () => { pefClosePanel(); apply(null); });
+
+  sync();
+  $q.focus();
+}
+
+function drawPefKpis(view) {
+  const fundSet = new Set(view.map(r => r.f));
+  const gpSet = new Set();                     // GP명(B열)의 공동 GP까지 개별 집계
+  fundSet.forEach(f => f.gp.split(",").forEach(g => { if (g.trim()) gpSet.add(g.trim()); }));
+  const commit = [...fundSet].reduce((s, f) => s + (f.commit || 0), 0);
+  const nInv = view.filter(r => r.inv).length;
+  const [cv, cu] = commit >= 10000
+    ? [(commit / 10000).toFixed(1), "조원"]
+    : [Math.round(commit).toLocaleString(), "억원"];
+  document.getElementById("pef-kpis").innerHTML = [
+    ["GP", gpSet.size.toLocaleString(), "곳"],
+    ["펀드", fundSet.size.toLocaleString(), "개"],
+    ["약정액", cv, cu],
+    ["투자 건수", nInv.toLocaleString(), "건"],
+  ].map(([label, v, unit]) => `<div class="kpi-card pef-kpi">
+      <span class="kpi-label">${label}</span>
+      <span class="kpi-value">${v}</span><span class="kpi-unit">${unit}</span>
+    </div>`).join("");
+}
+
+// 필터 결과가 펀드 1개일 때 펀드 정보 표시
+function drawPefFundInfo(f) {
+  const el = document.getElementById("pef-fund-info");
+  if (!f) { el.innerHTML = ""; return; }
+  const parts = [
+    `GP ${escapeHtml(f.gp)}`,
+    `등록일 ${escapeHtml(f.reg)}`,
+    `존속기간 ${escapeHtml(f.term || "미확인")}`,
+    `약정액 ${pefAmt(f.commit)}억원`,
+    `투자 ${f.inv.length}건`,
+  ];
+  el.innerHTML = `<div class="newreg-notice">
+      <div class="nr-main">${escapeHtml(f.name)}</div>
+      <div class="nr-sub">${parts.join(" · ")}</div>
+    </div>`;
+}
+
+// 같은 펀드의 연속 행은 GP명·PEF명칭을 첫 행에만 표시 (엑셀 '정리' 시트와 같은 방식).
+// PEF명칭 아래 회색 작은 글씨 = 등록일 (만기) · 약정액
+function pefRow(r, i, arr) {
+  const f = r.f, inv = r.inv;
+  const first = i === 0 || arr[i - 1].f !== f;
+  const sub = `${f.reg}${f.term ? ` (${f.term})` : ""} · ${pefAmt(f.commit)}억원`;
+  const fundCells = first
+    ? `<td class="td-name" title="${escapeAttr(f.gp)}">${escapeHtml(f.gp)}</td>
+       <td class="td-fund"><span class="pef-fund-name">${escapeHtml(f.name)}</span><span
+         class="pef-fund-sub">${escapeHtml(sub)}</span></td>`
+    : `<td class="pef-blank"></td><td class="pef-blank"></td>`;
+  const cls = first ? ' class="pef-first"' : "";
+  if (!inv) return `<tr${cls}>${fundCells}<td class="pef-unk" colspan="5">투자처 미확인</td></tr>`;
+  const src = inv.src
+    ? `<a class="pef-src" href="${escapeAttr(inv.src)}" target="_blank" rel="noopener noreferrer"
+         title="${escapeAttr(inv.src)}">${/dart\.fss\.or\.kr/.test(inv.src) ? "DART" : "링크"}</a>`
+    : "";
+  return `<tr${cls}>${fundCells}
+    <td class="td-co" title="${escapeAttr(inv.co)}">${escapeHtml(inv.co)}</td>
+    <td class="td-date">${inv.date ? escapeHtml(inv.date) : '<span class="nr-null">-</span>'}</td>
+    <td>${inv.amt == null ? '<span class="nr-null">-</span>' : pefAmt(inv.amt)}</td>
+    <td class="td-type" title="${escapeAttr(inv.type)}">${
+      inv.type ? escapeHtml(inv.type).replace(/\(추정\)/g, '<span class="pef-est">(추정)</span>')
+               : '<span class="nr-null">-</span>'}</td>
+    <td class="td-src">${src}</td>
+  </tr>`;
+}
+
+function pefAmt(v) {
+  return v == null ? "-" : Number(v).toLocaleString("en-US", { maximumFractionDigits: 1 });
+}
+
+// ============== IPO 페이지 (Market · Primary Market · IPO, 구 신규상장/폐지) ==============
 // 데이터 소스: data-snapshot 브랜치 listing.json (Railway 워커가 KIND에서 매일 갱신).
 //   { timestamp, reference_date, new_listings:[{name,date,sector}], delistings:[{name,date,reason}] }
 // 좌: 신규상장(회사명/상장일/업종), 우: 상장폐지(회사명/폐지일자/폐지사유). 스팩 제외.
@@ -1047,7 +1348,7 @@ async function renderListing() {
   const ts = data.timestamp ? new Date(data.timestamp).toLocaleString("ko-KR") : "";
 
   $main.innerHTML = `
-    <div class="page-title">신규상장 / 폐지 <span class="crumb">/ Market · Equity</span></div>
+    <div class="page-title">IPO <span class="crumb">/ Market · Primary Market</span></div>
     <div class="listing-meta">자료: KIND · 기준일 ${escapeHtml(refDate)} · 최근 3개월 · 스팩(SPAC) 제외${ts ? " · 업데이트 " + escapeHtml(ts) : ""}</div>
 
     <div class="listing-kpis">
@@ -1128,21 +1429,23 @@ async function fetchListing() {
   return r.json();
 }
 
-// 페이지당 10건 + 페이지넘김
-function paginateListing(items, rowsId, pagerId, rowFn) {
+// 페이지당 10건(기본) + 페이지넘김. opts.pageSize = 페이지당 건수, opts.empty = 데이터 없을 때 HTML
+// rowFn(item, i, pageItems) — i·pageItems 는 현재 페이지 기준
+function paginateListing(items, rowsId, pagerId, rowFn, opts = {}) {
+  const size = opts.pageSize || LISTING_PAGE_SIZE;
   const $rows = document.getElementById(rowsId);
   const $pager = document.getElementById(pagerId);
   if (!$rows || !$pager) return;
   if (!items.length) {
-    $rows.innerHTML = `<div class="amt-empty">해당 기간 데이터가 없습니다.</div>`;
+    $rows.innerHTML = opts.empty || `<div class="amt-empty">해당 기간 데이터가 없습니다.</div>`;
     $pager.innerHTML = "";
     return;
   }
-  const totalPages = Math.max(1, Math.ceil(items.length / LISTING_PAGE_SIZE));
+  const totalPages = Math.max(1, Math.ceil(items.length / size));
   let page = 1;
   function draw() {
-    const start = (page - 1) * LISTING_PAGE_SIZE;
-    $rows.innerHTML = items.slice(start, start + LISTING_PAGE_SIZE).map(rowFn).join("");
+    const start = (page - 1) * size;
+    $rows.innerHTML = items.slice(start, start + size).map(rowFn).join("");
     // 10개 페이지 단위 윈도우 표시. 페이지가 많으면 « 처음 · ‹ 이전그룹 · › 다음그룹 · » 끝.
     const WIN = 10;
     const gStart = Math.floor((page - 1) / WIN) * WIN + 1;
@@ -1163,7 +1466,7 @@ function paginateListing(items, rowsId, pagerId, rowFn) {
     } else {
       h += `<button class="pg-btn" data-go="${page + 1}" ${page === totalPages ? "disabled" : ""}>›</button>`;
     }
-    h += `<span class="pg-info">${start + 1}–${Math.min(start + LISTING_PAGE_SIZE, items.length)} / ${items.length}건</span>`;
+    h += `<span class="pg-info">${start + 1}–${Math.min(start + size, items.length)} / ${items.length.toLocaleString()}건</span>`;
     $pager.innerHTML = h;
     $pager.querySelectorAll("[data-go]").forEach(b => b.onclick = () => {
       page = Math.max(1, Math.min(totalPages, +b.dataset.go));
@@ -1173,7 +1476,7 @@ function paginateListing(items, rowsId, pagerId, rowFn) {
   draw();
 }
 
-// ============== 신규등록 페이지 (Market · Equity · 신규등록) ==============
+// ============== Dart 신규등록 페이지 (Market · Financial · Dart 신규등록, 구 신규등록) ==============
 // 데이터 소스: data-snapshot 브랜치 newreg.json (Railway 워커가 매주 갱신).
 //   { reference_date, rows:[{회사명, corp_code, rcept_no, 보고서명, 접수일, 외부감사인,
 //                            자산총액, 부채총액, 자본총액, 매출액, 영업이익, 당기순이익}] }
@@ -1193,10 +1496,10 @@ async function renderNewreg() {
   const ts = data.timestamp ? new Date(data.timestamp).toLocaleString("ko-KR") : "";
 
   $main.innerHTML = `
-    <div class="page-title">신규등록 <span class="crumb">/ Market · Equity</span></div>
+    <div class="page-title">Dart 신규등록 <span class="crumb">/ Market · Financial</span></div>
     <div class="newreg-footnote">
       자료: 금융감독원 DART · 감사보고서/연결감사보고서 · 재무수치 우선순위 연결→별도 · 스팩(SPAC) 제외 ·
-      신규등록 = 조회기준일 시점 감사보고서 이력이 최신 1개 기간뿐인 회사 · 매주 금요일 21:00(KST) 갱신${ts ? " · 업데이트 " + escapeHtml(ts) : ""}
+      Dart 신규등록 = 조회기준일 시점 감사보고서 이력이 최신 1개 기간뿐인 회사 · 매주 금요일 21:00(KST) 갱신${ts ? " · 업데이트 " + escapeHtml(ts) : ""}
     </div>
     <div class="newreg-notice">
       <div class="nr-main">아래 회사는 DART내 감사보고서가 신규로 등록된 회사임</div>
@@ -3315,6 +3618,7 @@ function navigate(pageId, opts = {}) {
     "home": renderHome,
     "market-cap": renderMarketCap,
     "market-amount": renderMarketAmount,
+    "market-pef": renderPrivateEquity,
     "market-listing": renderListing,
     "market-newreg": renderNewreg,
     "market-revenue":    renderMarketRevenue,
@@ -3384,8 +3688,7 @@ function buildMegaDropdown() {
 $navBtns.forEach(btn => {
   btn.addEventListener("click", () => {
     const tab = btn.dataset.tab;
-    const firstItem = NAV[tab].groups[0].items[0];
-    navigate(firstItem.id);
+    navigate(NAV[tab].landing || NAV[tab].groups[0].items[0].id);
   });
 });
 
