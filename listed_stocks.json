@@ -1,6 +1,6 @@
 {
   "version": "1.1",
-  "generated_at": "2026-12-28T15:01:59+0000",
+  "generated_at": "2026-12-29T15:01:41+0000",
   "source": "DART OpenAPI corpCode.xml",
   "note": "시장구분(KOSPI/KOSDAQ/KONEX)은 industry_mapping.json 에서 join",
   "count": 4033,
@@ -6796,11 +6796,6 @@
       "name": "컨텍"
     },
     {
-      "stock_code": "099390",
-      "corp_code": "00642897",
-      "name": "브레인즈컴퍼니"
-    },
-    {
       "stock_code": "426550",
       "corp_code": "01632851",
       "name": "아이비케이에스제19호기업인수목적"
@@ -6859,11 +6854,6 @@
       "stock_code": "039830",
       "corp_code": "00141556",
       "name": "오로라"
-    },
-    {
-      "stock_code": "052460",
-      "corp_code": "00405719",
-      "name": "아이크래프트"
     },
     {
       "stock_code": "186230",
@@ -7474,11 +7464,6 @@
       "stock_code": "478390",
       "corp_code": "01816268",
       "name": "KB제29호스팩"
-    },
-    {
-      "stock_code": "101330",
-      "corp_code": "00498001",
-      "name": "모베이스"
     },
     {
       "stock_code": "066350",
@@ -17086,11 +17071,6 @@
       "name": "하나36호스팩"
     },
     {
-      "stock_code": "020120",
-      "corp_code": "00140131",
-      "name": "키다리스튜디오"
-    },
-    {
       "stock_code": "030190",
       "corp_code": "00158325",
       "name": "NICE평가정보"
@@ -18041,6 +18021,11 @@
       "name": "세나테크놀로지"
     },
     {
+      "stock_code": "102280",
+      "corp_code": "00681142",
+      "name": "쌍방울"
+    },
+    {
       "stock_code": "001520",
       "corp_code": "00117337",
       "name": "동양"
@@ -18349,6 +18334,11 @@
       "stock_code": "0013Y0",
       "corp_code": "01749559",
       "name": "엠에스바이오"
+    },
+    {
+      "stock_code": "009190",
+      "corp_code": "00111111",
+      "name": "대양금속"
     },
     {
       "stock_code": "084850",
@@ -18866,11 +18856,6 @@
       "name": "MDS스피어"
     },
     {
-      "stock_code": "009190",
-      "corp_code": "00111111",
-      "name": "대양금속"
-    },
-    {
       "stock_code": "335870",
       "corp_code": "01405585",
       "name": "윙스풋"
@@ -19254,11 +19239,6 @@
       "stock_code": "222160",
       "corp_code": "01037542",
       "name": "엔피엑스"
-    },
-    {
-      "stock_code": "102280",
-      "corp_code": "00681142",
-      "name": "쌍방울"
     },
     {
       "stock_code": "043090",
@@ -19754,6 +19734,26 @@
       "stock_code": "950260",
       "corp_code": "02031369",
       "name": "인제니아테라퓨틱스"
+    },
+    {
+      "stock_code": "020120",
+      "corp_code": "00140131",
+      "name": "키다리스튜디오"
+    },
+    {
+      "stock_code": "052460",
+      "corp_code": "00405719",
+      "name": "아이크래프트"
+    },
+    {
+      "stock_code": "101330",
+      "corp_code": "00498001",
+      "name": "모베이스"
+    },
+    {
+      "stock_code": "099390",
+      "corp_code": "00642897",
+      "name": "브레인즈컴퍼니"
     },
     {
       "stock_code": "017040",
