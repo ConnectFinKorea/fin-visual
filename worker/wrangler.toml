@@ -2,11 +2,15 @@ name = "finvisual-market"
 main = "worker.js"
 compatibility_date = "2026-04-01"
 
-# 5분마다 자동 실행 (Cron Trigger)
+# Cron 없음 (메모 보드 전용 Worker).
+# 2026-12-29 5분 시세 수집 Cron 폐지: 사이트는 Railway가 만드는 snapshot.json 을 사용하고,
+# Worker 수집 결과는 어디서도 쓰이지 않으면서 무료 요금제 CPU 한도(10ms)를 초과하고 있었음.
+# 주의: crons 를 아예 지우면 wrangler deploy 가 기존 Cron 을 그대로 둔다.
+#       빈 배열로 두어야 배포 시 Cloudflare 에 등록된 Cron 이 삭제된다.
 [triggers]
-crons = ["*/5 * * * *"]
+crons = []
 
-# Cloudflare KV 바인딩 — 배포 전 KV namespace 생성 후 id 채우기
+# Cloudflare KV 바인딩 — 메모 보드 저장소 (키 "memos")
 # wrangler kv:namespace create MARKET_KV
 [[kv_namespaces]]
 binding = "MARKET_KV"
