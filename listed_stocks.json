@@ -1,9 +1,9 @@
 {
   "version": "1.1",
-  "generated_at": "2026-12-29T15:01:41+0000",
+  "generated_at": "2026-12-30T15:00:39+0000",
   "source": "DART OpenAPI corpCode.xml",
   "note": "시장구분(KOSPI/KOSDAQ/KONEX)은 industry_mapping.json 에서 join",
-  "count": 4033,
+  "count": 4034,
   "companies": [
     {
       "stock_code": "036720",
@@ -8586,11 +8586,6 @@
       "name": "국도화학"
     },
     {
-      "stock_code": "065570",
-      "corp_code": "00288343",
-      "name": "삼영이엔씨"
-    },
-    {
       "stock_code": "003220",
       "corp_code": "00111999",
       "name": "대원제약"
@@ -9896,11 +9891,6 @@
       "name": "상상인제3호기업인수목적"
     },
     {
-      "stock_code": "019680",
-      "corp_code": "00108913",
-      "name": "대교"
-    },
-    {
       "stock_code": "000030",
       "corp_code": "00254045",
       "name": "우리은행"
@@ -9969,11 +9959,6 @@
       "stock_code": "222980",
       "corp_code": "00579139",
       "name": "한국맥널티"
-    },
-    {
-      "stock_code": "136490",
-      "corp_code": "00855093",
-      "name": "선진"
     },
     {
       "stock_code": "318010",
@@ -12776,11 +12761,6 @@
       "name": "KB제32호스팩"
     },
     {
-      "stock_code": "049770",
-      "corp_code": "00340917",
-      "name": "동원F&B"
-    },
-    {
       "stock_code": "109960",
       "corp_code": "00653194",
       "name": "앱토크롬"
@@ -14589,11 +14569,6 @@
       "stock_code": "238120",
       "corp_code": "01073678",
       "name": "얼라인드"
-    },
-    {
-      "stock_code": "219550",
-      "corp_code": "01089378",
-      "name": "디와이디"
     },
     {
       "stock_code": "225430",
@@ -16776,11 +16751,6 @@
       "name": "뉴키즈온"
     },
     {
-      "stock_code": "051600",
-      "corp_code": "00159218",
-      "name": "한전KPS"
-    },
-    {
       "stock_code": "048530",
       "corp_code": "00292434",
       "name": "인트론바이오"
@@ -17306,14 +17276,14 @@
       "name": "코원에너지서비스"
     },
     {
+      "stock_code": "219550",
+      "corp_code": "01089378",
+      "name": "디와이디"
+    },
+    {
       "stock_code": "017250",
       "corp_code": "00145914",
       "name": "인터엠"
-    },
-    {
-      "stock_code": "080720",
-      "corp_code": "00532855",
-      "name": "한국유니온제약"
     },
     {
       "stock_code": "307870",
@@ -17821,6 +17791,31 @@
       "name": "우리투자제1호스팩"
     },
     {
+      "stock_code": "051600",
+      "corp_code": "00159218",
+      "name": "한전KPS"
+    },
+    {
+      "stock_code": "065570",
+      "corp_code": "00288343",
+      "name": "삼영이엔씨"
+    },
+    {
+      "stock_code": "136490",
+      "corp_code": "00855093",
+      "name": "선진"
+    },
+    {
+      "stock_code": "080720",
+      "corp_code": "00532855",
+      "name": "부광유니파마"
+    },
+    {
+      "stock_code": "0271H0",
+      "corp_code": "01689664",
+      "name": "칼선"
+    },
+    {
       "stock_code": "387690",
       "corp_code": "01501764",
       "name": "레메디"
@@ -17934,11 +17929,6 @@
       "stock_code": "482520",
       "corp_code": "01845701",
       "name": "교보16호스팩"
-    },
-    {
-      "stock_code": "286940",
-      "corp_code": "01262032",
-      "name": "롯데이노베이트"
     },
     {
       "stock_code": "490470",
@@ -18164,6 +18154,16 @@
       "stock_code": "031440",
       "corp_code": "00274933",
       "name": "신세계푸드"
+    },
+    {
+      "stock_code": "019680",
+      "corp_code": "00108913",
+      "name": "대교"
+    },
+    {
+      "stock_code": "049770",
+      "corp_code": "00340917",
+      "name": "동원F&B"
     },
     {
       "stock_code": "396270",
@@ -19999,6 +19999,11 @@
       "stock_code": "099520",
       "corp_code": "00627029",
       "name": "DGI"
+    },
+    {
+      "stock_code": "286940",
+      "corp_code": "01262032",
+      "name": "롯데이노베이트"
     },
     {
       "stock_code": "011200",
