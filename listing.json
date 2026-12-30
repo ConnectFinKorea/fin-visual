@@ -1,6 +1,6 @@
 {
-  "timestamp": "2026-12-29T23:11:17+0900",
-  "reference_date": "2026-12-29",
+  "timestamp": "2026-12-30T23:13:08+0900",
+  "reference_date": "2026-12-30",
   "source": "KRX KIND",
   "window_months": 3,
   "spac_excluded": true,
@@ -174,16 +174,6 @@
       "name": "덕산넵코어스",
       "date": "2026-09-30",
       "sector": "항공기,우주선 및 부품 제조업"
-    },
-    {
-      "name": "글로벌테크놀로지",
-      "date": "2026-09-29",
-      "sector": "반도체 제조업"
-    },
-    {
-      "name": "빅웨이브로보틱스",
-      "date": "2026-09-29",
-      "sector": "소프트웨어 개발 및 공급업"
     }
   ],
   "delistings": [
