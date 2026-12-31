@@ -1,6 +1,6 @@
 {
   "version": "1.1",
-  "generated_at": "2026-12-30T15:00:39+0000",
+  "generated_at": "2026-12-31T15:02:15+0000",
   "source": "DART OpenAPI corpCode.xml",
   "note": "시장구분(KOSPI/KOSDAQ/KONEX)은 industry_mapping.json 에서 join",
   "count": 4034,
@@ -3931,11 +3931,6 @@
       "name": "풍원정밀"
     },
     {
-      "stock_code": "065660",
-      "corp_code": "00631837",
-      "name": "안트로젠"
-    },
-    {
       "stock_code": "225330",
       "corp_code": "00914040",
       "name": "씨엠에스에듀"
@@ -7406,11 +7401,6 @@
       "name": "금양그린파워"
     },
     {
-      "stock_code": "015020",
-      "corp_code": "00134565",
-      "name": "이스타코"
-    },
-    {
       "stock_code": "009620",
       "corp_code": "00125822",
       "name": "삼보산업"
@@ -7694,11 +7684,6 @@
       "stock_code": "021570",
       "corp_code": "00139418",
       "name": "알루코"
-    },
-    {
-      "stock_code": "460860",
-      "corp_code": "01765265",
-      "name": "동국제강"
     },
     {
       "stock_code": "009380",
@@ -8896,11 +8881,6 @@
       "name": "대한뉴팜"
     },
     {
-      "stock_code": "460850",
-      "corp_code": "01765256",
-      "name": "동국씨엠"
-    },
-    {
       "stock_code": "484870",
       "corp_code": "01519790",
       "name": "엠앤씨솔루션"
@@ -9354,11 +9334,6 @@
       "stock_code": "900280",
       "corp_code": "01168143",
       "name": "케이만금세기차륜집단유한공사"
-    },
-    {
-      "stock_code": "139990",
-      "corp_code": "00486705",
-      "name": "아주스틸"
     },
     {
       "stock_code": "422040",
@@ -14651,11 +14626,6 @@
       "name": "한울비앤씨"
     },
     {
-      "stock_code": "234100",
-      "corp_code": "00617998",
-      "name": "폴라리스세원"
-    },
-    {
       "stock_code": "340360",
       "corp_code": "01416642",
       "name": "다보링크"
@@ -17366,6 +17336,36 @@
       "name": "경보제약"
     },
     {
+      "stock_code": "015020",
+      "corp_code": "00134565",
+      "name": "이스타코"
+    },
+    {
+      "stock_code": "065660",
+      "corp_code": "00631837",
+      "name": "안트로젠"
+    },
+    {
+      "stock_code": "139990",
+      "corp_code": "00486705",
+      "name": "아주스틸"
+    },
+    {
+      "stock_code": "191410",
+      "corp_code": "00843900",
+      "name": "육일씨엔에쓰"
+    },
+    {
+      "stock_code": "460850",
+      "corp_code": "01765256",
+      "name": "동국씨엠"
+    },
+    {
+      "stock_code": "460860",
+      "corp_code": "01765265",
+      "name": "동국제강"
+    },
+    {
       "stock_code": "079650",
       "corp_code": "00130408",
       "name": "서산"
@@ -18124,11 +18124,6 @@
       "stock_code": "114810",
       "corp_code": "00625942",
       "name": "한솔아이원스"
-    },
-    {
-      "stock_code": "191410",
-      "corp_code": "00843900",
-      "name": "육일씨엔에쓰"
     },
     {
       "stock_code": "101240",
@@ -20174,6 +20169,11 @@
       "stock_code": "060150",
       "corp_code": "00375931",
       "name": "인선이엔티"
+    },
+    {
+      "stock_code": "234100",
+      "corp_code": "00617998",
+      "name": "폴라리스세원"
     }
   ]
 }
