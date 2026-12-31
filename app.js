@@ -1327,7 +1327,7 @@ function pefAmt(v) {
 // 데이터 소스: data-snapshot 브랜치 listing.json (Railway 워커가 KIND에서 매일 갱신).
 //   { timestamp, reference_date, new_listings:[{name,date,sector}], delistings:[{name,date,reason}] }
 // 좌: 신규상장(회사명/상장일/업종), 우: 상장폐지(회사명/폐지일자/폐지사유). 스팩 제외.
-const LISTING_PAGE_SIZE = 10;
+const LISTING_PAGE_SIZE = 15;
 
 async function renderListing() {
   $main.innerHTML = `<div class="amt-loading" id="listing-loading">데이터 로딩 중...</div>`;
@@ -1429,7 +1429,7 @@ async function fetchListing() {
   return r.json();
 }
 
-// 페이지당 10건(기본) + 페이지넘김. opts.pageSize = 페이지당 건수, opts.empty = 데이터 없을 때 HTML
+// 페이지당 15건(기본) + 페이지넘김. opts.pageSize = 페이지당 건수, opts.empty = 데이터 없을 때 HTML
 // rowFn(item, i, pageItems) — i·pageItems 는 현재 페이지 기준
 function paginateListing(items, rowsId, pagerId, rowFn, opts = {}) {
   const size = opts.pageSize || LISTING_PAGE_SIZE;
