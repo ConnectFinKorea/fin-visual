@@ -2535,21 +2535,17 @@ async function tmSeries(u) {
   const dates = hDates.concat(rDates), N = dates.length, HN = hDates.length;
   const line = code => {
     const he = H[tmShard(code)].px[code], re = (R.px || {})[code];
-    const c = new Array(N).fill(null), sh = new Array(N).fill(null), f = new Array(N).fill(1), pts = [];
-    if (he) { he.c.forEach((v, i) => { c[i] = v; }); he.s.forEach(p => pts.push(p)); he.a.forEach(([i, v]) => { f[i] = v; }); }
-    if (re) { re.c.forEach((v, i) => { c[HN + i] = v; }); re.s.forEach(([i, v]) => pts.push([HN + i, v])); re.a.forEach(([i, v]) => { f[HN + i] = v; }); }
+    const c = new Array(N).fill(null), sh = new Array(N).fill(null), pts = [];
+    if (he) { he.c.forEach((v, i) => { c[i] = v; }); he.s.forEach(p => pts.push(p)); }
+    if (re) { re.c.forEach((v, i) => { c[HN + i] = v; }); re.s.forEach(([i, v]) => pts.push([HN + i, v])); }
     pts.sort((a, b) => a[0] - b[0]);
     let k = 0, cur = null;
     for (let i = 0; i < N; i++) { while (k < pts.length && pts[k][0] <= i) cur = pts[k++][1]; sh[i] = cur; }
-    return { c, sh, f };
+    return { c, sh };
   };
   const L = line(u.code), P = u.pref.map(line);
   const rows = ((qj.companies || {})[u.code] || []).map(TM.toRow);
   if (!rows.length) rows.push(...u.rows);
-  // 수정주가 (액면분할·무상증자 등 기준가 조정을 과거로 소급) — 주가 패널 전용. 배수는 원주가 × 원주식수라 조정 불필요
-  const adj = new Array(N).fill(null);
-  let cum = 1;
-  for (let i = N - 1; i >= 0; i--) { if (L.c[i] != null) adj[i] = L.c[i] * cum; cum *= L.f[i]; }
   const pts = [], pLast = P.map(() => null);
   for (let i = 0; i < N; i++) {
     P.forEach((p, k) => { if (p.c[i] != null) pLast[k] = [p.c[i], p.sh[i], i]; });
@@ -2560,7 +2556,7 @@ async function tmSeries(u) {
       for (const x of pLast) if (x && x[1] != null && i - x[2] <= 10) mcap += x[0] * x[1] * u.pRatio / 1e6;
     }
     const d = dates[i], row = tmRowAt(rows, d), m = tmMult(u, mcap, row);
-    pts.push({ d, t: Date.parse(d), px: close, adj: adj[i], mcap, row,
+    pts.push({ d, t: Date.parse(d), px: close, mcap, row,
                per: m.per, evx: m.evx, perWhy: m.perWhy, evWhy: m.evWhy });
   }
   return (TM.series[u.code] = { pts, rows });
@@ -3001,23 +2997,34 @@ async function tmDrawHist(u) {
   const W = wrap.clientWidth;
   const M = { l: 54, r: 62, t: 16, b: 4 };
   const X = i => M.l + (W - M.l - M.r) * (n === 1 ? 0 : i / (n - 1));
+  // 시가총액 = 종가 × 상장주식수 × 유통비율 (+우선주) — 원주가·원주식수라 분할·증자 전후도 그대로 연속
+  const mMax = Math.max(0, ...s.map(x => x.mcap || 0));
+  const mDiv = mMax >= 1e6 ? 1e6 : 100, mUnit = mMax >= 1e6 ? "조" : "억";     // 백만원 → 조원 / 억원
   const panels = [
-    { key: "per", title: "PER", h: 150 },
-    { key: "evx", title: "EV/EBITDA", h: 150 },
-    { key: "adj", title: "주가", h: 110, price: true },
+    { key: "mcap", title: `시가총액${u.pref.length ? " (우선주 포함)" : ""}`, h: 120, level: true,
+      get: x => x.mcap == null ? null : x.mcap / mDiv },
+    { key: "per", title: "PER", h: 150, get: x => x.per },
+    { key: "evx", title: "EV/EBITDA", h: 150, get: x => x.evx },
   ];
+  panels.forEach(p => { p.vals = s.map(p.get); p.nn = p.vals.filter(v => v != null); });
+  let lastIdx = 0;
+  panels.forEach((p, pi) => { if (p.nn.length) lastIdx = pi; });
   wrap.innerHTML = panels.map((p, pi) => `<div class="hp"><div class="hp-head" id="tm-hph-${p.key}"></div>
-    <svg id="tm-hps-${p.key}" height="${p.h + (pi === panels.length - 1 ? 22 : 0)}"></svg></div>`).join("");
+    <svg id="tm-hps-${p.key}" height="${p.h + (pi === lastIdx ? 22 : 0)}"></svg></div>`).join("");
 
   const ctx = [];
   panels.forEach((p, pi) => {
     const svg = document.getElementById("tm-hps-" + p.key), head = document.getElementById("tm-hph-" + p.key);
-    const isLast = pi === panels.length - 1;
+    const isLast = pi === lastIdx;
     const H = p.h, SH = H + (isLast ? 22 : 0);
-    const color = p.price ? TM_C.text2 : TM_C.primary;
-    const vals = s.map(x => x[p.key]);
-    const nn = vals.filter(v => v != null);
+    const color = p.level ? TM_C.text2 : TM_C.primary;
+    const vals = p.vals, nn = p.nn;
     if (!nn.length) {
+      if (p.level) {
+        head.innerHTML = `<span class="t">${p.title}</span><span class="v nmv">-</span><span class="st">주식수 자료 없음</span>`;
+        svg.setAttribute("height", 0);
+        return;
+      }
       const why = p.key === "per" ? s[n - 1].perWhy : s[n - 1].evWhy;
       const msg = why === "fin" ? "금융업은 EV/EBITDA를 산출하지 않음"
         : why === "na" ? "조회 기간 전체 자료 없음(N/A)" : "조회 기간 전체 적자 → 배수 산출 불가";
@@ -3027,19 +3034,19 @@ async function tmDrawHist(u) {
     }
     const avg = tmMean(nn), sd = Math.sqrt(tmMean(nn.map(v => (v - avg) ** 2)));
     let lo = Math.min(...nn), hi = Math.max(...nn);
-    if (TM.band && !p.price) { lo = Math.min(lo, avg - sd); hi = Math.max(hi, avg + sd); }
+    if (TM.band && !p.level) { lo = Math.min(lo, avg - sd); hi = Math.max(hi, avg + sd); }
     const padv = (hi - lo) * 0.08 || Math.abs(hi) * 0.05 || 1;
     lo -= padv; hi += padv;
-    if (!p.price) lo = Math.max(lo, 0);
+    if (!p.level) lo = Math.max(lo, 0);
     const { ticks, step } = tmNiceTicks(lo, hi, 4);
     const Y = v => M.t + (H - M.t - M.b) * (1 - (v - lo) / (hi - lo));
-    const yl = v => p.price ? tmNf(v) : `${tmNf(v, step < 1 ? 1 : 0)}x`;
+    const yl = v => p.level ? `${tmNf(v, step < 1 ? 1 : 0)}${mUnit}` : `${tmNf(v, step < 1 ? 1 : 0)}x`;
     let g = "";
     for (const tv of ticks) {
       g += `<line x1="${M.l}" x2="${W - M.r}" y1="${Y(tv)}" y2="${Y(tv)}" stroke="${TM_C.grid}"/>
         <text x="${M.l - 7}" y="${Y(tv) + 3.5}" text-anchor="end" font-size="10" fill="${TM_C.text3}">${yl(tv)}</text>`;
     }
-    if (TM.band && !p.price) {
+    if (TM.band && !p.level) {
       const yT = Y(Math.min(avg + sd, hi)), yB = Y(Math.max(avg - sd, lo));
       g += `<rect x="${M.l}" y="${yT}" width="${W - M.l - M.r}" height="${yB - yT}" fill="rgba(27,101,182,0.08)"/>
         <line x1="${M.l}" x2="${W - M.r}" y1="${Y(avg)}" y2="${Y(avg)}" stroke="${TM_C.text3}" stroke-width="1.2" stroke-dasharray="5 4"/>`;
@@ -3069,11 +3076,11 @@ async function tmDrawHist(u) {
       if (v == null) { pen = false; return; }
       path += `${pen ? "L" : "M"}${X(i).toFixed(1)},${Y(v).toFixed(1)}`; pen = true;
     });
-    g += `<path d="${path}" fill="none" stroke="${color}" stroke-width="${p.price ? 1.6 : 2}" stroke-linejoin="round" stroke-linecap="round"/>`;
+    g += `<path d="${path}" fill="none" stroke="${color}" stroke-width="${p.level ? 1.6 : 2}" stroke-linejoin="round" stroke-linecap="round"/>`;
     const lv = vals[n - 1];
     if (lv != null) {
       g += `<circle cx="${X(n - 1)}" cy="${Y(lv)}" r="3.5" fill="${color}" stroke="#fff" stroke-width="1.5"/>
-        <text x="${X(n - 1) + 8}" y="${Y(lv) + 4}" font-size="11" font-weight="700" fill="${TM_C.text}">${p.price ? tmNf(lv) : tmX(lv)}</text>`;
+        <text x="${X(n - 1) + 8}" y="${Y(lv) + 4}" font-size="11" font-weight="700" fill="${TM_C.text}">${p.level ? tmNf(lv, mUnit === "조" ? 1 : 0) + mUnit : tmX(lv)}</text>`;
     }
     if (isLast) {
       const every = { "3M": 1, "6M": 1, "1Y": 2, "3Y": 6 }[TM.range];
@@ -3092,17 +3099,18 @@ async function tmDrawHist(u) {
     svg.innerHTML = g;
 
     const iMin = vals.indexOf(Math.min(...nn)), iMax = vals.indexOf(Math.max(...nn));
-    if (p.price) {
-      const ret = (s[n - 1].adj / s[0].adj - 1) * 100;
-      head.innerHTML = `<span class="t">주가</span><span class="v px">${tmNf(s[n - 1].px)}원</span>
-        <span class="st">기간 수익률 <b>${tmPct(ret)}</b> · 최저 <b>${tmNf(Math.min(...nn))}</b> (${tmD(s[iMin].d)}) · 최고 <b>${tmNf(Math.max(...nn))}</b> (${tmD(s[iMax].d)}) · 수정주가 기준</span>`;
+    if (p.level) {
+      const i0 = vals.findIndex(v => v != null);
+      const chg = (s[n - 1].mcap / s[i0].mcap - 1) * 100;
+      head.innerHTML = `<span class="t">${p.title}</span><span class="v px">${tmJoTxt(s[n - 1].mcap)}</span>
+        <span class="st">기간 변동률 <b>${tmPct(chg)}</b> · 최저 <b>${tmJoTxt(s[iMin].mcap)}</b> (${tmD(s[iMin].d)}) · 최고 <b>${tmJoTxt(s[iMax].mcap)}</b> (${tmD(s[iMax].d)})</span>`;
     } else {
       const vs = lv != null ? ` · 현재 vs 평균 <b>${tmPct((lv / avg - 1) * 100)}</b>` : "";
       const why = p.key === "per" ? s[n - 1].perWhy : s[n - 1].evWhy;
       head.innerHTML = `<span class="t">${p.title}</span><span class="v ${lv == null ? "nmv" : ""}">${tmX(lv, why)}</span>
         <span class="st">기간 평균 <b>${tmX(avg)}</b> (±1σ ${tmX(Math.max(avg - sd, 0))}~${tmX(avg + sd)}) · 최저 <b>${tmX(Math.min(...nn))}</b> (${tmD(s[iMin].d)}) · 최고 <b>${tmX(Math.max(...nn))}</b> (${tmD(s[iMax].d)})${vs}</span>`;
     }
-    ctx.push({ svg, Y, key: p.key });
+    ctx.push({ svg, Y, get: p.get });
   });
 
   // 크로스헤어 (3개 패널 동기화) + 툴팁
@@ -3112,7 +3120,7 @@ async function tmDrawHist(u) {
     for (const c of ctx) {
       const hx = c.svg.querySelector(".hx"), hd = c.svg.querySelector(".hdot");
       hx.setAttribute("x1", x); hx.setAttribute("x2", x); hx.setAttribute("visibility", "visible");
-      const v = pt[c.key];
+      const v = c.get(pt);
       if (v != null) { hd.setAttribute("cx", x); hd.setAttribute("cy", c.Y(v)); hd.setAttribute("visibility", "visible"); }
       else hd.setAttribute("visibility", "hidden");
     }
