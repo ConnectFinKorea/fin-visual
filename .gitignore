@@ -15,6 +15,10 @@ data/snapshot.json
 data/revenue.json
 data/financial_status.json
 data/news_thebell.json
+data/trading_fin.json
+data/trading_px_*.json
+data/_trading_px_changed.txt
+data/_trading_cache/
 
 # 워커 로컬 환경
 worker/.dev.vars

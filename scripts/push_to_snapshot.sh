@@ -1,19 +1,28 @@
 #!/bin/bash
 set -e
 
-OUTPUT_NAME="$1"
-
-if [ -z "$OUTPUT_NAME" ]; then
+# 사용법: bash scripts/push_to_snapshot.sh <a.json> [b.json ...]   (여러 파일은 한 커밋으로 push)
+if [ $# -eq 0 ]; then
   echo "ERROR: 출력 파일명을 인자로 받아야 합니다."
-  echo "사용법: bash scripts/push_to_snapshot.sh <filename.json>"
+  echo "사용법: bash scripts/push_to_snapshot.sh <filename.json> [filename2.json ...]"
   exit 1
 fi
 
-DATA_FILE="data/$OUTPUT_NAME"
-
-if [ ! -f "$DATA_FILE" ]; then
-  echo "ERROR: $DATA_FILE 가 생성되지 않았습니다. push 건너뜀."
+FILES=()
+for OUTPUT_NAME in "$@"; do
+  if [ -f "data/$OUTPUT_NAME" ]; then
+    FILES+=("$OUTPUT_NAME")
+  else
+    echo "ERROR: data/$OUTPUT_NAME 가 생성되지 않았습니다. 이 파일은 건너뜀."
+  fi
+done
+if [ ${#FILES[@]} -eq 0 ]; then
+  echo "push 할 파일 없음."
   exit 0
+fi
+LABEL="${FILES[0]}"
+if [ ${#FILES[@]} -gt 1 ]; then
+  LABEL="${FILES[0]} 외 $(( ${#FILES[@]} - 1 ))개"
 fi
 
 if [ -z "$GH_PAT" ] || [ -z "$GH_REPO" ]; then
@@ -22,7 +31,9 @@ if [ -z "$GH_PAT" ] || [ -z "$GH_REPO" ]; then
 fi
 
 # 데이터 파일을 /tmp에 백업
-cp "$DATA_FILE" "/tmp/$OUTPUT_NAME"
+for F in "${FILES[@]}"; do
+  cp "data/$F" "/tmp/$F"
+done
 
 # 임시 디렉토리에서 fresh git repo 생성 (/app 건드리지 않음)
 WORKDIR=$(mktemp -d)
@@ -45,13 +56,36 @@ else
 fi
 
 # 새 데이터 파일 복사
-cp "/tmp/$OUTPUT_NAME" "./$OUTPUT_NAME"
+for F in "${FILES[@]}"; do
+  cp "/tmp/$F" "./$F"
+  git add "$F"
+done
 
-git add "$OUTPUT_NAME"
 if git diff --staged --quiet; then
   echo "변경사항 없음. push 건너뜀."
-else
-  git commit -m "data: update $OUTPUT_NAME ($(date -u +%Y-%m-%dT%H:%M:%SZ)) [skip ci]"
-  git push origin data-snapshot
-  echo "Push 완료: $OUTPUT_NAME -> data-snapshot"
+  exit 0
 fi
+git commit -q -m "data: update $LABEL ($(date -u +%Y-%m-%dT%H:%M:%SZ)) [skip ci]"
+
+# 다른 서비스가 같은 시각에 push 하면 non-fast-forward 로 거절됨 → 최신을 다시 받아 재커밋 (최대 4회)
+for TRY in 1 2 3 4; do
+  if git push -q origin data-snapshot; then
+    echo "Push 완료: $LABEL -> data-snapshot"
+    exit 0
+  fi
+  echo "[*] push 거절 (${TRY}/4) — 최신 data-snapshot 위에 다시 커밋"
+  sleep $(( TRY * 5 ))
+  git fetch -q origin data-snapshot
+  git reset -q --hard origin/data-snapshot
+  for F in "${FILES[@]}"; do
+    cp "/tmp/$F" "./$F"
+    git add "$F"
+  done
+  if git diff --staged --quiet; then
+    echo "변경사항 없음. push 건너뜀."
+    exit 0
+  fi
+  git commit -q -m "data: update $LABEL ($(date -u +%Y-%m-%dT%H:%M:%SZ)) [skip ci]"
+done
+echo "ERROR: push 4회 실패"
+exit 1
