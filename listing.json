@@ -1,6 +1,6 @@
 {
-  "timestamp": "2026-12-31T23:12:10+0900",
-  "reference_date": "2026-12-31",
+  "timestamp": "2027-01-01T23:11:29+0900",
+  "reference_date": "2027-01-01",
   "source": "KRX KIND",
   "window_months": 3,
   "spac_excluded": true,
@@ -169,11 +169,6 @@
       "name": "브릴스",
       "date": "2026-10-01",
       "sector": "특수 목적용 기계 제조업"
-    },
-    {
-      "name": "덕산넵코어스",
-      "date": "2026-09-30",
-      "sector": "항공기,우주선 및 부품 제조업"
     }
   ],
   "delistings": [
