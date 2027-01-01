@@ -55,7 +55,13 @@ echo "================================================================"
 echo "[3/3] Trading (DART 일괄다운로드 → trading_fin.json)"
 echo "================================================================"
 if python scripts/update_trading.py; then
-  bash scripts/push_to_snapshot.sh trading_fin.json
+  # 사이트용 경량 파일 (trading_idx.json + trading_q_NN.json 40샤드) — 바뀐 파일만 커밋됨
+  if python scripts/build_trading_web.py; then
+    bash scripts/push_to_snapshot.sh trading_fin.json trading_idx.json $(cd data && ls trading_q_*.json)
+  else
+    echo "  WARN: 사이트용 파일 생성 실패 — trading_fin.json 만 push"
+    bash scripts/push_to_snapshot.sh trading_fin.json
+  fi
 else
   echo "  WARN: trading 실패 — 직전 trading_fin.json 유지"
   LAST_EXIT=1

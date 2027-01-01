@@ -11,6 +11,7 @@ Trading Multiple 차트용 일별 종가·상장주식수 수집 (KRX Open API) 
   종목별 인코딩: {"c": [종가 | null, ...],           ← 파일의 dates 와 같은 순서
                  "s": [[i, 상장주식수], ...],       ← 변경 시점만
                  "a": [[i, 조정계수], ...]}         ← 액면분할·무상증자 등 (기준가/전일종가 ≠ 1 인 날)
+  recent.last = {code: [최근 거래일, 종가, 전일대비, 상장주식수]}  ← 월이 바뀌어도 유지 (동종사 비교·현재가용)
   시가총액(t) = 종가(t) × 상장주식수(t)  — 원주가·원주식수 기준이라 분할 전후도 그대로 맞음
 
 증분:
@@ -236,6 +237,7 @@ def apply_day(recent, x, a, b, strict_empty):
             rows[code] = (close, to_i(r.get("CMPPREVDD_PRC")) or 0, to_i(r.get("LIST_SHRS")))
             recent["nm"][code] = (r.get("ISU_NM") or "").strip()
             recent["mk"][code] = mkt
+            recent.setdefault("last", {})[code] = [x.isoformat(), close, rows[code][1], rows[code][2]]
     i = len(recent["dates"])
     # 조정계수·주식수 변경 판정 (직전 종가는 recent → 없으면 이력 샤드 마지막 값)
     for code, (close, cmp_, shares) in rows.items():
