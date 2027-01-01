@@ -1442,7 +1442,7 @@ function paginateListing(items, rowsId, pagerId, rowFn, opts = {}) {
     return;
   }
   const totalPages = Math.max(1, Math.ceil(items.length / size));
-  let page = 1;
+  let page = Math.max(1, Math.min(totalPages, opts.page || 1));   // opts.page: 시작 페이지
   function draw() {
     const start = (page - 1) * size;
     $rows.innerHTML = items.slice(start, start + size).map(rowFn).join("");
@@ -2347,25 +2347,822 @@ function attachAutocomplete(input, items, onSelect) {
   });
 }
 
-function renderValTrading() {
-  const industries = TOP_INDUSTRIES.map(i => i.name);
-  let html = `<div class="page-title">Trading Multiple <span class="crumb">/ Valuation · Equity</span></div>
-    <select class="industry-select" id="ind-sel">
-      ${industries.map(n => `<option>${n}</option>`).join("")}
-    </select>
-    <div class="metric-row">
-      <div class="metric-card"><div class="label">PBR</div><div class="value">1.45x</div><div class="sub">2026-04 평균</div></div>
-      <div class="metric-card"><div class="label">P/E</div><div class="value">12.8x</div><div class="sub">Forward 12M</div></div>
-      <div class="metric-card"><div class="label">EV/EBITDA</div><div class="value">8.3x</div><div class="sub">2026E</div></div>
+// ============== Trading Multiple (Valuation · Equity · Trading) ==============
+// 회사 검색 → Trailing(LTM) PER · EV/EBITDA + 재무지표 기준 + 산출 브리지 + 일별 추이 차트 + 동종 산업 비교.
+// 데이터 (data-snapshot 브랜치):
+//   trading_idx.json         회사별 주식수 + 최근 LTM 행 2개          (월 1회, Railway Monthly DART/M)
+//   trading_q_NN.json        회사별 LTM 분기 이력 = 추이 차트 분모     (월 1회, 40샤드)
+//   trading_px_recent.json   당월 일별 종가 + 종목별 최신 종가(last)   (매일, Railway 신규상장/폐지 서비스)
+//   trading_px_hist_NN.json  마감 월 일별 종가·상장주식수 이력        (월 1회, 40샤드)
+//   industry_mapping.json    동종 산업 = KSIC 중분류
+// 금액: 재무 파일은 백만원, 화면은 억원/조원. 시가총액 = 종가 × 상장주식수 × 유통비율(DART 유통주식수 ÷ 발행주식총수).
+const TRADING_IDX_URL = () => `${RAW_BASE}/trading_idx.json${CACHE_BUST()}`;
+const TRADING_RECENT_URL = () => `${RAW_BASE}/trading_px_recent.json${CACHE_BUST()}`;
+const TRADING_Q_URL = n => `${RAW_BASE}/trading_q_${String(n).padStart(2, "0")}.json${CACHE_BUST()}`;
+const TRADING_HIST_URL = n => `${RAW_BASE}/trading_px_hist_${String(n).padStart(2, "0")}.json${CACHE_BUST()}`;
+const TM_SHARDS = 40;
+const TM_CHIPS = ["005930", "000660", "005380", "035420", "034220"];
+const TM_RANGES = { "3M": 3, "6M": 6, "1Y": 12, "3Y": 36 };
+const TM_PEER_PAGE = 15;
+const TM_C = { primary: "#1B65B6", text: "#1A2E48", text2: "#5A6B82", text3: "#8A9AAE",
+               grid: "#ECF0F5", fil: "#B5C1D0", nm: "#EEF1F5" };
+const TM = { ready: null, U: null, list: [], byInd: {}, recent: null, toRow: null,
+             priceDate: "", latestPeriod: "", shard: {}, series: {},
+             cur: "005930", range: "1Y", band: true, table: false, bound: false };
+
+// ---------- 포맷 (빼기 = ASCII '-') ----------
+const tmShard = code => parseInt(code, 36) % TM_SHARDS;
+function tmNf(v, d = 0) {
+  if (v == null || !isFinite(v)) return "";
+  const s = Math.abs(v).toLocaleString("ko-KR", { minimumFractionDigits: d, maximumFractionDigits: d });
+  return (v < 0 && Math.abs(v) >= 0.5 * Math.pow(10, -d) ? "-" : "") + s;
+}
+const tmEok = v => v == null ? "-" : tmNf(Math.round(v / 100));                 // 백만원 → 억원
+const tmEokCls = v => v == null ? `<span class="nmv">-</span>` : `<span class="${v < 0 ? "neg" : ""}">${tmEok(v)}</span>`;
+const tmJo = v => v == null ? "-" : Math.abs(v) >= 1e6
+  ? `${tmNf(v / 1e6, 1)}<span class="u">조원</span>` : `${tmEok(v)}<span class="u">억원</span>`;
+const tmJoTxt = v => v == null ? "-" : Math.abs(v) >= 1e6 ? `${tmNf(v / 1e6, 1)}조원` : `${tmEok(v)}억원`;
+const TM_WHY = { loss: "N/M", negev: "N/M", na: "N/A", fin: "N/A" };
+const tmX = (v, why) => v != null ? `${tmNf(v, 1)}x` : why ? (TM_WHY[why] || "N/A") : "-";
+const tmD = s => s ? `${s.slice(2, 4)}.${s.slice(5, 7)}.${s.slice(8, 10)}` : "";   // 2026-12-30 → 26.12.30
+const tmQ = p => p ? `${p.slice(2, 4)}.${p.slice(5)}` : "";                        // 2026.3Q → 26.3Q
+function tmLtmSpan(p) {                                                              // 2026.3Q → 25.4Q~26.3Q
+  const y = +p.slice(2, 4), n = +p[5];
+  let sy = y, sn = n - 3;
+  if (sn <= 0) { sn += 4; sy -= 1; }
+  return `${String(sy).padStart(2, "0")}.${sn}Q~${tmQ(p)}`;
+}
+const tmReport = p => p ? `${p.slice(0, 4)}년 ${{ "1Q": "1분기보고서", "2Q": "반기보고서", "3Q": "3분기보고서", "4Q": "사업보고서" }[p.slice(5)] || p}` : "";
+const tmDays = (a, b) => (Date.parse(b) - Date.parse(a)) / 864e5;
+const tmWK = ["일", "월", "화", "수", "목", "금", "토"];
+const tmMedian = a => {
+  const v = a.filter(x => x != null).sort((x, y) => x - y);
+  if (!v.length) return null;
+  const h = Math.floor(v.length / 2);
+  return v.length % 2 ? v[h] : (v[h - 1] + v[h]) / 2;
+};
+const tmMean = a => { const v = a.filter(x => x != null); return v.length ? v.reduce((s, x) => s + x, 0) / v.length : null; };
+// 상·하위 10% 제외 평균 (PER 수천 배 소형사 등 극단값이 단순평균을 왜곡하므로 동종 비교용)
+const tmTrimMean = a => {
+  const v = a.filter(x => x != null).sort((x, y) => x - y);
+  const k = Math.floor(v.length * 0.1);
+  return tmMean(v.slice(k, v.length - k));
+};
+const tmPct = v => `${v >= 0 ? "+" : ""}${tmNf(v, 1)}%`;
+
+// ---------- 데이터 로드 ----------
+async function tmJSON(url) {
+  const r = await fetch(url);
+  if (!r.ok) throw new Error(`${url.split("/").pop().split("?")[0]} 로드 실패 (HTTP ${r.status})`);
+  return r.json();
+}
+function tmLoad() {
+  if (!TM.ready) {
+    TM.ready = Promise.all([tmJSON(TRADING_IDX_URL()), tmJSON(TRADING_RECENT_URL()), fetchMapping()])
+      .then(([idx, recent, mapping]) => tmBuild(idx, recent, mapping))
+      .catch(e => { TM.ready = null; throw e; });
+  }
+  return TM.ready;
+}
+function tmShardJSON(kind, n) {
+  const k = kind + n;
+  if (!TM.shard[k]) {
+    TM.shard[k] = tmJSON(kind === "q" ? TRADING_Q_URL(n) : TRADING_HIST_URL(n))
+      .catch(e => { delete TM.shard[k]; throw e; });
+  }
+  return TM.shard[k];
+}
+
+// 그날까지 공시된 최신 LTM 행 (공시일 ≤ d 중 가장 늦은 분기)
+function tmRowAt(rows, d) {
+  let r = null;
+  for (const x of rows) if (x.filed <= d && (!r || x.p > r.p)) r = x;
+  return r;
+}
+
+// 배수 계산 — why: loss(적자·0 이하) / negev(EV<0) / na(자료 없음) / fin(금융업 EV/EBITDA 미산출)
+function tmMult(u, mcap, row) {
+  const o = { mcap, row, per: null, evx: null, ev: null, nd: null, perWhy: "na", evWhy: u.fin ? "fin" : "na" };
+  if (mcap == null || !row) return o;
+  const ni = row.ltm_nio, eb = row.ltm_ebitda;
+  if (ni != null) { o.perWhy = ni > 0 ? null : "loss"; if (ni > 0) o.per = mcap / ni; }
+  if (row.debt != null || row.cash != null) {
+    o.nd = (row.debt || 0) - (row.cash || 0) - (row.sti || 0);
+    o.ev = mcap + o.nd + (row.nci || 0);
+  }
+  if (!u.fin && eb != null && o.ev != null) {
+    if (eb <= 0) o.evWhy = "loss";
+    else if (o.ev <= 0) o.evWhy = "negev";
+    else { o.evWhy = null; o.evx = o.ev / eb; }
+  }
+  return o;
+}
+
+// 최신 거래일 기준 (KPI · 동종 산업 비교)
+function tmLatest(u) {
+  const last = TM.recent.last, nm = TM.recent.nm || {};
+  const [d, close, cmp, listed] = last[u.code];
+  const shares = listed != null ? Math.round(listed * u.cRatio) : null;
+  const mcapC = shares != null ? close * shares / 1e6 : null;
+  const prefs = [];
+  for (const pc of u.pref) {
+    const P = last[pc];
+    if (!P || P[3] == null || tmDays(P[0], d) > 14) continue;      // 상장폐지·장기 거래정지 우선주 제외
+    const sh = Math.round(P[3] * u.pRatio);
+    prefs.push({ code: pc, n: nm[pc] || pc, px: P[1], listed: P[3], sh, mcap: P[1] * sh / 1e6 });
+  }
+  const mcapP = prefs.reduce((s, x) => s + x.mcap, 0);
+  const mcap = mcapC != null ? mcapC + mcapP : null;
+  const base = close - cmp;
+  return { date: d, close, cmp, chg: base > 0 ? cmp / base * 100 : null, listed, shares, mcapC, mcapP, prefs,
+           stale: tmDays(d, TM.priceDate) > 7, ...tmMult(u, mcap, tmRowAt(u.rows, d)) };
+}
+
+function tmBuild(idx, recent, mapping) {
+  const cols = idx.cols;
+  TM.toRow = a => { const o = {}; cols.forEach((c, i) => { o[c] = a[i]; }); return o; };
+  recent.last = recent.last || {};
+  TM.recent = recent;
+  TM.latestPeriod = idx.latest_period || "";
+  let pd = "";
+  for (const v of Object.values(recent.last)) if (v[0] > pd) pd = v[0];
+  TM.priceDate = pd;
+  const indOf = {};
+  for (const c of mapping.companies || []) if (c.stock_code) indOf[c.stock_code] = c;
+  // 우선주 = 보통주와 종목코드 앞 5자리가 같은 상장 종목 (예: 005930 → 005935, 005380 → 005385/005387/005389)
+  const base5 = {};
+  for (const code of Object.keys(idx.companies)) base5[code.slice(0, 5)] = code;
+  const prefOf = {};
+  for (const code of Object.keys(recent.nm || {})) {
+    const b = base5[code.slice(0, 5)];
+    if (b && b !== code && !idx.companies[code]) (prefOf[b] = prefOf[b] || []).push(code);
+  }
+  const U = {}, byInd = {};
+  for (const [code, co] of Object.entries(idx.companies)) {
+    if (!recent.last[code]) continue;                                  // 시세 없음 (코넥스·상장폐지 등)
+    const sh = co.sh, ind = indOf[code];
+    const u = {
+      code, n: (recent.nm || {})[code] || co.n, dn: co.n, m: (recent.mk || {})[code] || co.m, fin: co.f === 1, sh,
+      shOk: !!(sh && sh[0] > 0 && sh[2] != null),
+      cRatio: sh && sh[0] > 0 && sh[2] != null ? Math.min(1, sh[2] / sh[0]) : 1,
+      pRatio: sh && sh[3] > 0 && sh[5] != null ? Math.min(1, sh[5] / sh[3]) : 1,
+      rows: co.r.map(TM.toRow), pref: (prefOf[code] || []).sort(),
+      ind: ind ? ind.major_code : null, indName: ind ? ind.major_name : "", smallName: ind ? ind.small_name : "",
+    };
+    u.v = tmLatest(u);
+    U[code] = u;
+    if (u.ind) (byInd[u.ind] = byInd[u.ind] || []).push(u);
+  }
+  for (const arr of Object.values(byInd)) arr.sort((a, b) => (b.v.mcap || 0) - (a.v.mcap || 0));
+  TM.U = U;
+  TM.byInd = byInd;
+  TM.list = Object.values(U).sort((a, b) => (b.v.mcap || 0) - (a.v.mcap || 0));
+}
+
+// 회사 1곳의 일별 시계열 (종가·상장주식수 이력 샤드 + 분모 LTM 이력 샤드)
+async function tmSeries(u) {
+  if (TM.series[u.code]) return TM.series[u.code];
+  const codes = [u.code, ...u.pref];
+  const ns = [...new Set(codes.map(tmShard))];
+  const [qj, ...hj] = await Promise.all([tmShardJSON("q", tmShard(u.code)), ...ns.map(n => tmShardJSON("h", n))]);
+  const H = {};
+  ns.forEach((n, i) => { H[n] = hj[i]; });
+  const R = TM.recent;
+  for (const h of hj) {
+    if (R.hist_end && h.end !== R.hist_end) throw new Error("주가 이력 갱신 중입니다. 잠시 후 새로고침해 주세요.");
+  }
+  const hDates = hj[0].dates, rDates = R.dates || [];
+  const dates = hDates.concat(rDates), N = dates.length, HN = hDates.length;
+  const line = code => {
+    const he = H[tmShard(code)].px[code], re = (R.px || {})[code];
+    const c = new Array(N).fill(null), sh = new Array(N).fill(null), f = new Array(N).fill(1), pts = [];
+    if (he) { he.c.forEach((v, i) => { c[i] = v; }); he.s.forEach(p => pts.push(p)); he.a.forEach(([i, v]) => { f[i] = v; }); }
+    if (re) { re.c.forEach((v, i) => { c[HN + i] = v; }); re.s.forEach(([i, v]) => pts.push([HN + i, v])); re.a.forEach(([i, v]) => { f[HN + i] = v; }); }
+    pts.sort((a, b) => a[0] - b[0]);
+    let k = 0, cur = null;
+    for (let i = 0; i < N; i++) { while (k < pts.length && pts[k][0] <= i) cur = pts[k++][1]; sh[i] = cur; }
+    return { c, sh, f };
+  };
+  const L = line(u.code), P = u.pref.map(line);
+  const rows = ((qj.companies || {})[u.code] || []).map(TM.toRow);
+  if (!rows.length) rows.push(...u.rows);
+  // 수정주가 (액면분할·무상증자 등 기준가 조정을 과거로 소급) — 주가 패널 전용. 배수는 원주가 × 원주식수라 조정 불필요
+  const adj = new Array(N).fill(null);
+  let cum = 1;
+  for (let i = N - 1; i >= 0; i--) { if (L.c[i] != null) adj[i] = L.c[i] * cum; cum *= L.f[i]; }
+  const pts = [], pLast = P.map(() => null);
+  for (let i = 0; i < N; i++) {
+    P.forEach((p, k) => { if (p.c[i] != null) pLast[k] = [p.c[i], p.sh[i], i]; });
+    const close = L.c[i];
+    if (close == null) continue;
+    let mcap = L.sh[i] != null ? close * L.sh[i] * u.cRatio / 1e6 : null;
+    if (mcap != null) {
+      for (const x of pLast) if (x && x[1] != null && i - x[2] <= 10) mcap += x[0] * x[1] * u.pRatio / 1e6;
+    }
+    const d = dates[i], row = tmRowAt(rows, d), m = tmMult(u, mcap, row);
+    pts.push({ d, t: Date.parse(d), px: close, adj: adj[i], mcap, row,
+               per: m.per, evx: m.evx, perWhy: m.perWhy, evWhy: m.evWhy });
+  }
+  return (TM.series[u.code] = { pts, rows });
+}
+
+// ---------- 페이지 ----------
+async function renderValTrading() {
+  $main.innerHTML = `<div class="tmx">
+    <div class="tm-titlebar">
+      <div class="page-title">Trading Multiple <span class="crumb">/ Valuation · Equity</span></div>
+      <div class="tm-meta" id="tm-meta"></div>
     </div>
-    <div class="compare-card">
-      <h4>전체 산업 평균 (KOSPI+KOSDAQ)</h4>
-      <div class="row head"><span>지표</span><span class="num">평균</span><span class="num">중앙값</span><span class="num">상위25%</span></div>
-      <div class="row"><span>PBR</span><span class="num">1.12x</span><span class="num">0.95x</span><span class="num">1.78x</span></div>
-      <div class="row"><span>P/E</span><span class="num">14.2x</span><span class="num">11.5x</span><span class="num">22.4x</span></div>
-      <div class="row"><span>EV/EBITDA</span><span class="num">9.6x</span><span class="num">7.8x</span><span class="num">14.1x</span></div>
+    <div class="tm-search">
+      <div class="search-block" id="tm-co-block">
+        <label for="tm-co-input">회사명</label><span class="sep">:</span>
+        <input type="text" id="tm-co-input" placeholder="회사명 또는 종목코드를 입력하세요" autocomplete="off" />
+      </div>
+      <div class="search-block ro">
+        <label>산업</label><span class="sep">:</span>
+        <span class="ro-val" id="tm-ind">회사 선택 시 자동 표시</span>
+      </div>
+    </div>
+    <div class="tm-chips" id="tm-chips"></div>
+    <div id="tm-result"><div class="amt-loading">Trading 데이터 로딩 중...</div></div>
+    <div class="tm-footnote">
+      <b>PER</b> = 시가총액 ÷ 지배주주순이익(LTM) ·
+      <b>EV/EBITDA</b> = (시가총액 + 순차입금 + 비지배지분) ÷ EBITDA(LTM) ·
+      <b>시가총액</b> = 종가(KRX) × 유통주식수, 우선주 상장사는 우선주 시가총액 합산 ·
+      <b>유통주식수</b> = KRX 상장주식수 × (DART 유통주식수 ÷ 발행주식총수, 최근 정기보고서 '주식의 총수 현황') ·
+      <b>LTM</b> = 최근 4개 분기 합 = 당기 누적 + 직전 연간 - 전년 동기 누적 · 재무 = 연결 우선, 없으면 별도 ·
+      <b>순차입금</b> = 차입금 + 사채 + 리스부채 - 현금및현금성자산 - 단기금융상품 (LTM 기준 분기말 재무상태표) ·
+      <b>EBITDA</b> = 영업이익 + 감가상각비·무형자산상각비(현금흐름표 또는 XBRL 주석) ·
+      <b>N/M</b> = 적자(지배주주순이익·EBITDA 0 이하) 또는 EV 0 이하 · <b>N/A</b> = 자료 없음(감가상각비를 공시하지 않는 회사 등) 또는 금융업 EV/EBITDA ·
+      <b>추이 차트</b> = 매 거래일 종가로 계산하되 분모는 그날까지 공시된 최신 정기보고서 기준(공시일에 갱신) ·
+      <b>동종 산업</b> = 사이트 산업분류(KSIC 중분류) 동일 회사, 중앙값·평균은 자사·N/M·N/A 제외(평균은 상·하위 10%도 제외) ·
+      자료: DART 재무정보·XBRL 주석 일괄다운로드(월 1회) · KRX 일별매매정보(매일)
+    </div>
+  </div>`;
+  tmEnsureTips();
+  try {
+    await tmLoad();
+  } catch (e) {
+    const $r = document.getElementById("tm-result");
+    if ($r) $r.innerHTML = `<div class="amt-loading" style="color:var(--red)">로드 실패: ${escapeHtml(e.message)}</div>`;
+    return;
+  }
+  if (!document.getElementById("tm-result")) return;                  // 로딩 중 다른 페이지로 이동
+  document.getElementById("tm-meta").textContent =
+    `주가 ${tmD(TM.priceDate)} 종가 (KRX) · 재무 ${TM.latestPeriod}까지 공시분 (DART)`;
+  tmSetupSearch();
+  tmSetupChips();
+  tmRender(TM.U[TM.cur] ? TM.cur : "005930");
+}
+
+function tmRender(code) {
+  const u = TM.U[code];
+  const $r = document.getElementById("tm-result");
+  if (!u || !$r) return;
+  TM.cur = code;
+  document.getElementById("tm-co-input").value = u.n;
+  document.getElementById("tm-ind").textContent = u.indName
+    ? `${u.indName}${u.smallName ? " · " + u.smallName : ""}` : "산업분류 없음";
+  document.querySelectorAll(".tmx .tm-chip").forEach(el => el.classList.toggle("on", el.dataset.c === code));
+
+  const peers = u.ind ? TM.byInd[u.ind] : [u];
+  const others = peers.filter(p => p !== u);
+  const perV = others.map(p => p.v.per), evV = others.filter(p => !p.fin).map(p => p.v.evx);
+  const st = {
+    medPer: tmMedian(perV), medEv: tmMedian(evV), avgPer: tmTrimMean(perV), avgEv: tmTrimMean(evV),
+    nPer: perV.filter(v => v != null).length, nEv: evV.filter(v => v != null).length,
+  };
+  $r.innerHTML = tmHead(u) + tmBasis(u) + tmKpis(u, st) + tmBridges(u) + tmHistCard() + tmPeerCard(u, peers, st);
+  tmStrip("tm-strip-per", peers, u, "per", st.medPer);
+  tmStrip("tm-strip-ev", peers.filter(p => !p.fin), u, "evx", st.medEv);
+  tmPeerRows(u, peers);
+  tmBindHist();
+  tmDrawHist(u);
+}
+
+function tmHead(u) {
+  const v = u.v;
+  const chg = v.chg == null ? ""
+    : v.chg > 0 ? `<span class="chg up">▲${tmNf(v.chg, 2)}%</span>`
+    : v.chg < 0 ? `<span class="chg down">▼${tmNf(-v.chg, 2)}%</span>`
+    : `<span class="chg flat">0.00%</span>`;
+  const stale = v.stale ? `<div class="tm-stale">최근 거래일 ${tmD(v.date)} — 거래정지·상장폐지 여부 확인 필요</div>` : "";
+  return `<div class="card tm-cohead">
+    <div>
+      <div class="tm-coname">${escapeHtml(u.n)}<span class="code">${u.code}</span></div>
+      <div class="tm-cotags"><span class="tm-tag">${escapeHtml(u.m)}</span>${u.fin ? `<span class="tm-tag gray">금융업</span>` : ""}${escapeHtml(u.indName || "산업분류 없음")}</div>
+      ${stale}
+    </div>
+    <div class="tm-quote">
+      <div class="tm-q"><div class="lbl">주가 (${tmD(v.date)} 종가)</div><div class="val">${tmNf(v.close)}<span class="u">원</span>${chg}</div></div>
+      <div class="tm-q"><div class="lbl">시가총액${v.prefs.length ? " (우선주 포함)" : ""}</div><div class="val">${tmJo(v.mcap)}</div></div>
+      <div class="tm-q"><div class="lbl">EV</div><div class="val">${v.ev == null ? `<span class="nmv">-</span>` : tmJo(v.ev)}</div></div>
+    </div>
+  </div>`;
+}
+
+// 재무지표 기준 (연도·분기) — 검색한 회사의 분모가 어느 보고서·시점 기준인지
+function tmBasis(u) {
+  const r = u.v.row;
+  if (!r) return `<div class="card tm-basis"><span class="bk">재무지표 기준</span><span class="bv nmv">공시된 LTM 실적 없음</span></div>`;
+  const fsTxt = r.fs === "C" ? "연결" : "별도";
+  const filed = `${tmD(r.filed)} ${r.fe ? "공시(추정: 법정 제출기한)" : "공시"}`;
+  const shTxt = u.shOk ? `DART ${tmReport(u.sh[6])} · KRX ${tmD(u.v.date)} 상장주식수` : `KRX ${tmD(u.v.date)} 상장주식수 (자기주식 정보 없음)`;
+  return `<div class="card tm-basis">
+    <div class="b-main"><span class="bk">재무지표 기준</span>
+      <span class="b-period">${r.p.slice(0, 4)}년 ${r.p.slice(5, 6)}분기</span>
+      <span class="b-src">${tmReport(r.p)} · ${filed} · ${fsTxt}재무제표</span></div>
+    <div class="b-grid">
+      <div><span class="bl">손익 (LTM)</span><span class="bv">${tmLtmSpan(r.p)} <span class="bs">최근 4개 분기 합</span></span></div>
+      <div><span class="bl">재무상태표</span><span class="bv">${tmD(r.end)} <span class="bs">분기말 잔액</span></span></div>
+      <div><span class="bl">주식수</span><span class="bv">${shTxt}</span></div>
+    </div>
+  </div>`;
+}
+
+function tmCmpLine(v, med, n) {
+  if (med == null) return `동종 산업 비교 대상 없음`;
+  let rel = "";
+  if (v != null) {
+    const p = (v / med - 1) * 100;
+    rel = ` 대비 <b>${p >= 0 ? "+" : ""}${tmNf(p, 1)}% ${p >= 0 ? "할증" : "할인"}</b>`;
+  }
+  return `산업 중앙값 <b>${tmX(med)}</b>${rel} <span class="k-n">(동종 ${n}개사 · 자사·N/M·N/A 제외)</span>`;
+}
+
+function tmKpis(u, st) {
+  const v = u.v, r = v.row;
+  const basis = r ? `Trailing 12M · ${tmLtmSpan(r.p)}` : "Trailing 12M";
+  let perF, evF;
+  if (!r) perF = evF = "공시된 LTM 실적 없음";
+  else {
+    perF = v.per != null ? `시가총액 ${tmJoTxt(v.mcap)} ÷ 지배주주순이익(LTM) ${tmJoTxt(r.ltm_nio)}`
+      : v.perWhy === "loss" ? `지배주주순이익(LTM) ${tmJoTxt(r.ltm_nio)} → 적자로 산출 불가`
+      : `지배주주순이익(LTM) 미공시 → 산출 불가`;
+    evF = v.evx != null ? `EV ${tmJoTxt(v.ev)} ÷ EBITDA(LTM) ${tmJoTxt(r.ltm_ebitda)}`
+      : v.evWhy === "fin" ? `금융업은 EV/EBITDA를 산출하지 않음`
+      : v.evWhy === "loss" ? `EBITDA(LTM) ${tmJoTxt(r.ltm_ebitda)} → 0 이하로 산출 불가`
+      : v.evWhy === "negev" ? `EV ${tmJoTxt(v.ev)} (순현금이 시가총액보다 큼) → 산출 불가`
+      : r.ltm_ebitda == null ? `감가상각비를 공시하지 않아(DART XBRL) EBITDA 산출 불가`
+      : `재무상태표 자료 없음 → 산출 불가`;
+  }
+  const legend = `<div class="strip-legend"><span><i class="me"></i>${escapeHtml(u.n)}</span><span><i class="peer"></i>동종 산업</span><span><i class="medk"></i> 중앙값</span></div>`;
+  const card = (label, val, why, f, cmp, id) => `<div class="card kpi">
+      <div class="k-head"><span class="k-label">${label}</span><span class="k-basis">${basis}</span></div>
+      <div class="k-value ${val == null ? "nm" : ""}">${tmX(val, why)}</div>
+      <div class="k-formula">${f}</div>
+      <div class="k-cmp">${cmp}</div>
+      ${id ? `<div class="strip" id="${id}"></div>${legend}` : ""}
     </div>`;
-  $main.innerHTML = html;
+  return `<div class="tm-split">
+    ${card("PER", v.per, v.perWhy, perF, tmCmpLine(v.per, st.medPer, st.nPer), "tm-strip-per")}
+    ${card("EV/EBITDA", v.evx, v.evWhy, evF, u.fin ? "금융업 — 동종 비교 생략" : tmCmpLine(v.evx, st.medEv, st.nEv), u.fin ? null : "tm-strip-ev")}
+  </div>`;
+}
+
+function tmBrRows(rows) {
+  return rows.map((r, i) => {
+    const main = `<div class="br-row ${r.cls || ""} ${i === 0 ? "first" : ""}">
+      <span class="br-op">${r.op || ""}</span>
+      <span class="br-label">${r.label}${r.note ? `<span class="note">${r.note}</span>` : ""}</span>
+      <span class="br-val">${r.val}${r.unit ? `<span class="u">${r.unit}</span>` : ""}</span>
+    </div>`;
+    const subs = (r.subs || []).map(s => `<div class="br-sub"><span></span><span class="sl">${s.label}</span>
+      <span class="sv">${s.val}${s.unit ? `<span class="u">${s.unit}</span>` : ""}</span></div>`).join("");
+    return main + subs;
+  }).join("");
+}
+
+function tmBridges(u) {
+  const v = u.v, r = v.row, sh = u.sh;
+  const span = r ? `LTM ${tmLtmSpan(r.p)}` : "공시 실적 없음";
+  const shSubs = [{ label: `상장주식수 (KRX ${tmD(v.date)})`, val: tmNf(v.listed), unit: "주" }];
+  if (u.shOk) {
+    const exact = sh[0] === v.listed;
+    shSubs.push({ label: `(-) 자기주식 (DART ${tmQ(sh[6])}${exact ? "" : " 기준 비율 적용"})`,
+                  val: tmNf(v.listed - v.shares), unit: "주" });
+  }
+  const per = [
+    { label: "보통주 주가", note: `${tmD(v.date)} 종가`, val: tmNf(v.close), unit: "원" },
+    { op: "×", label: "유통주식수", note: u.shOk ? "상장주식수 - 자기주식" : "자기주식 정보 없음 → 상장주식수", val: tmNf(v.shares), unit: "주", subs: shSubs },
+  ];
+  if (v.prefs.length) {
+    per.push({ op: "=", label: "보통주 시가총액", val: tmEokCls(v.mcapC), unit: "억원" });
+    per.push({ op: "+", label: "우선주 시가총액", note: `${v.prefs.length}종`, val: tmEokCls(v.mcapP), unit: "억원",
+      subs: v.prefs.map(p => ({ label: `${escapeHtml(p.n)} ${tmNf(p.px)}원 × ${tmNf(p.sh)}주`, val: tmEok(p.mcap), unit: "억원" })) });
+  }
+  per.push({ op: "=", label: "시가총액 (A)", val: tmEokCls(v.mcap), unit: "억원", cls: "sum" });
+  per.push({ op: "÷", label: "지배주주순이익 (B)", note: span + (r && r.nio_src === "ni" ? " · 비지배지분 없음 → 당기순이익" : ""),
+             val: tmEokCls(r ? r.ltm_nio : null), unit: "억원" });
+  per.push({ op: "=", label: "PER (A ÷ B)", val: tmX(v.per, v.perWhy), cls: "result" + (v.per == null ? " nm" : "") });
+
+  const daSrc = r && r.da_src ? (r.da_src.startsWith("cf") ? "현금흐름표" : "XBRL 주석") : "";
+  const ev = [
+    { label: "시가총액 (A)", val: tmEokCls(v.mcap), unit: "억원" },
+    { op: "+", label: "순차입금 (C)", note: r ? `${tmD(r.end)} 기준` : "", val: tmEokCls(v.nd), unit: "억원",
+      subs: r ? [
+        { label: "차입금", val: tmEok(r.borrow), unit: "억원" },
+        { label: "사채", val: tmEok(r.bond), unit: "억원" },
+        { label: "리스부채", val: tmEok(r.lease), unit: "억원" },
+        { label: "(-) 현금및현금성자산", val: tmEok(r.cash), unit: "억원" },
+        { label: "(-) 단기금융상품", val: tmEok(r.sti), unit: "억원" },
+      ] : [] },
+    { op: "+", label: "비지배지분 (D)", note: r ? `${tmD(r.end)} 기준` : "", val: tmEokCls(r ? (r.nci || 0) : null), unit: "억원" },
+    { op: "=", label: "EV (A+C+D)", val: tmEokCls(v.ev), unit: "억원", cls: "sum" },
+    { op: "÷", label: "EBITDA (E)", note: span, val: tmEokCls(r ? r.ltm_ebitda : null), unit: "억원",
+      subs: r ? [
+        { label: "영업이익", val: tmEok(r.ltm_op), unit: "억원" },
+        { label: `(+) 감가상각비·무형자산상각비${daSrc ? ` <span class="src">${daSrc}</span>` : " <span class='src'>미공시</span>"}`, val: tmEok(r.ltm_da), unit: "억원" },
+      ] : [] },
+    { op: "=", label: "EV/EBITDA ((A+C+D) ÷ E)", val: tmX(v.evx, v.evWhy), cls: "result" + (v.evx == null ? " nm" : "") },
+  ];
+  return `<div class="tm-split">
+    <div class="card"><h4>PER 산출 <span class="sub">(유통주식수 × 주가) ÷ 지배주주순이익</span></h4>${tmBrRows(per)}</div>
+    <div class="card"><h4>EV/EBITDA 산출 <span class="sub">(시가총액 + 순차입금 + 비지배지분) ÷ EBITDA</span></h4>${tmBrRows(ev)}</div>
+  </div>`;
+}
+
+// ---------- 동종 산업 비교 ----------
+function tmPeerCard(u, peers, st) {
+  return `<div class="card tm-block">
+    <h4>동종 산업 비교 <span class="sub">(${escapeHtml(u.indName || "산업분류 없음")} · ${peers.length}개사 · 시가총액순 · 행 클릭 시 해당 회사 조회)</span></h4>
+    <div class="tablewrap"><table class="tm-table">
+      <thead><tr>
+        <th class="l">회사명</th>
+        <th class="c">재무 기준<span class="th-unit">LTM 최종 분기</span></th>
+        <th>시가총액<span class="th-unit">(억원)</span></th>
+        <th>지배주주순이익<span class="th-unit">LTM (억원)</span></th>
+        <th>EBITDA<span class="th-unit">LTM (억원)</span></th>
+        <th>PER</th><th>EV/EBITDA</th>
+      </tr></thead>
+      <tbody id="tm-peer-rows"></tbody>
+      <tfoot>
+        <tr><td class="l">중앙값 <span class="mk">자사·N/M·N/A 제외</span></td><td></td><td></td><td></td><td></td><td>${tmX(st.medPer)}</td><td>${tmX(st.medEv)}</td></tr>
+        <tr><td class="l">평균 <span class="mk">상·하위 10%·자사·N/M·N/A 제외</span></td><td></td><td></td><td></td><td></td><td>${tmX(st.avgPer)}</td><td>${tmX(st.avgEv)}</td></tr>
+      </tfoot>
+    </table></div>
+    <div class="listing-pager" id="tm-peer-pager"></div>
+  </div>`;
+}
+
+function tmPeerRows(u, peers) {
+  const mult = (val, why) => `<td class="mult ${val == null ? "nm" : ""}">${tmX(val, why)}</td>`;
+  const rowFn = p => {
+    const r = p.v.row;
+    const stale = r && u.v.row && r.p < u.v.row.p;
+    return `<tr class="peer ${p === u ? "me" : ""}" data-c="${p.code}">
+      <td class="l">${escapeHtml(p.n)}<span class="mk">${p.code} · ${escapeHtml(p.m)}</span></td>
+      <td class="c ${stale ? "old" : ""}">${r ? tmQ(r.p) : "-"}</td>
+      <td>${tmEokCls(p.v.mcap)}</td><td>${tmEokCls(r ? r.ltm_nio : null)}</td><td>${tmEokCls(r ? r.ltm_ebitda : null)}</td>
+      ${mult(p.v.per, p.v.perWhy)}${mult(p.v.evx, p.v.evWhy)}
+    </tr>`;
+  };
+  const pos = peers.indexOf(u);
+  paginateListing(peers, "tm-peer-rows", "tm-peer-pager", rowFn,
+    { pageSize: TM_PEER_PAGE, page: pos >= 0 ? Math.floor(pos / TM_PEER_PAGE) + 1 : 1 });
+  const tb = document.getElementById("tm-peer-rows");
+  if (tb) tb.onclick = e => {
+    const tr = e.target.closest("tr[data-c]");
+    if (!tr || tr.dataset.c === TM.cur) return;
+    tmRender(tr.dataset.c);
+    $main.scrollTo({ top: 0, behavior: "smooth" });
+  };
+}
+
+// 산업 내 위치 dot plot — 0 ~ min(최대값, 중앙값×3). 초과값은 오른쪽 끝 빈 원
+function tmNiceCeil(v) {
+  const step = v <= 10 ? 2 : v <= 30 ? 5 : v <= 100 ? 10 : 50;
+  return Math.max(step, Math.ceil(v / step) * step);
+}
+function tmStrip(id, peers, me, key, med) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  const vals = peers.map(p => p.v[key]).filter(v => v != null);
+  if (!vals.length || med == null) { el.outerHTML = `<div class="strip-empty">비교 가능한 동종사 없음</div>`; return; }
+  const dmax = tmNiceCeil(Math.min(Math.max(...vals), med * 3));
+  const clipped = Math.max(...vals) > dmax;
+  const pos = v => Math.min(v, dmax) / dmax * 100;
+  const mp = pos(med);
+  let h = `<div class="axis"></div><div class="med" style="left:${mp}%"></div>
+    <div class="medlbl" style="left:${Math.min(Math.max(mp, 10), 90)}%">중앙값 ${tmX(med)}</div>
+    <div class="tick" style="left:0">0x</div>
+    <div class="tick r" style="left:100%">${dmax}x${clipped ? " 이상 ▸" : ""}</div>`;
+  for (const p of [...peers.filter(p => p !== me), me]) {             // 선택 회사를 맨 위에
+    const v = p.v[key];
+    if (v == null) continue;
+    const cls = ["dot", p === me ? "me" : "", v > dmax ? "out" : ""].join(" ");
+    h += `<span class="${cls}" style="left:${pos(v)}%" data-tmtip="${escapeHtml(p.n)} · ${tmX(v)}"></span>`;
+  }
+  el.innerHTML = h;
+}
+
+// ---------- 검색 (회사명·DART 정식명·종목코드) ----------
+function tmSetupSearch() {
+  const inp = document.getElementById("tm-co-input"), wrap = document.getElementById("tm-co-block");
+  let dd = null, act = -1, matches = [];
+  const close = () => { if (dd) { dd.remove(); dd = null; } act = -1; matches = []; };
+  const filter = q => {
+    const t = q.trim().toLowerCase();
+    if (!t) return [];
+    const pre = [], part = [];
+    for (const u of TM.list) {
+      const a = u.n.toLowerCase(), b = u.dn.toLowerCase(), c = u.code.toLowerCase();
+      if (a.startsWith(t) || b.startsWith(t) || c.startsWith(t)) pre.push(u);
+      else if (a.includes(t) || b.includes(t)) part.push(u);
+      if (pre.length >= 10) break;
+    }
+    return [...pre, ...part].slice(0, 10);
+  };
+  const pick = u => { close(); inp.blur(); tmRender(u.code); };
+  const paint = () => {
+    if (!dd) { dd = document.createElement("div"); dd.className = "ac-dropdown"; wrap.appendChild(dd); }
+    dd.innerHTML = matches.map((u, i) => `<div class="ac-item tm-ac${i === act ? " active" : ""}" data-c="${u.code}">
+      <span>${escapeHtml(u.n)}</span><span class="ac-meta">${u.code} · ${escapeHtml(u.m)}</span></div>`).join("");
+    dd.querySelectorAll(".ac-item").forEach(el => el.addEventListener("mousedown", e => {
+      e.preventDefault(); pick(TM.U[el.dataset.c]);
+    }));
+  };
+  inp.addEventListener("input", () => {
+    matches = filter(inp.value);
+    if (!matches.length) { close(); return; }
+    act = -1; paint();
+  });
+  inp.addEventListener("focus", () => inp.select());
+  inp.addEventListener("blur", () => setTimeout(close, 150));
+  inp.addEventListener("keydown", e => {
+    if (!dd) {
+      if (e.key === "Enter") { const m = filter(inp.value); if (m.length) pick(m[0]); }
+      return;
+    }
+    if (e.key === "ArrowDown") { e.preventDefault(); act = Math.min(matches.length - 1, act + 1); paint(); }
+    else if (e.key === "ArrowUp") { e.preventDefault(); act = Math.max(0, act - 1); paint(); }
+    else if (e.key === "Enter") { e.preventDefault(); pick(matches[act >= 0 ? act : 0]); }
+    else if (e.key === "Escape") close();
+  });
+}
+
+function tmSetupChips() {
+  const el = document.getElementById("tm-chips");
+  const list = TM_CHIPS.map(c => TM.U[c]).filter(Boolean);
+  el.innerHTML = `<span>예시 :</span>` + list.map(u =>
+    `<span class="tm-chip" data-c="${u.code}">${escapeHtml(u.n)}${u.v.perWhy === "loss" ? " (적자)" : ""}</span>`).join("");
+  el.querySelectorAll(".tm-chip").forEach(c => c.addEventListener("click", () => tmRender(c.dataset.c)));
+}
+
+// dot · 차트 툴팁 (body 에 1회 생성)
+function tmEnsureTips() {
+  if (TM.bound) return;
+  TM.bound = true;
+  const tip = document.createElement("div"); tip.id = "tm-tip"; document.body.appendChild(tip);
+  const htip = document.createElement("div"); htip.id = "tm-htip"; htip.className = "tm-htip"; document.body.appendChild(htip);
+  document.addEventListener("mousemove", e => {
+    const t = e.target.closest && e.target.closest("[data-tmtip]");
+    if (!t) { tip.style.display = "none"; return; }
+    tip.textContent = t.dataset.tmtip;
+    tip.style.display = "block";
+    tip.style.left = (e.clientX + 12) + "px";
+    tip.style.top = (e.clientY - 30) + "px";
+  });
+  let rsz = null;
+  window.addEventListener("resize", () => {
+    clearTimeout(rsz);
+    rsz = setTimeout(() => { if (document.getElementById("tm-hist-panels") && TM.U && TM.U[TM.cur]) tmDrawHist(TM.U[TM.cur]); }, 150);
+  });
+}
+
+// ---------- Trailing Multiple 일별 추이 ----------
+function tmHistCard() {
+  return `<div class="card tm-block" id="tm-hist-card">
+    <h4>Trailing Multiple 추이 <span class="sub">(일별 종가 기준 · 분모 LTM은 정기보고서 공시일에 갱신)</span></h4>
+    <div class="hist-ctrl">
+      <div class="seg" id="tm-hist-seg">${Object.keys(TM_RANGES).map(k => `<button data-r="${k}" class="${k === TM.range ? "on" : ""}">${k}</button>`).join("")}</div>
+      <label class="hist-chk"><input type="checkbox" id="tm-hist-band" ${TM.band ? "checked" : ""}> 기간 평균 ±1σ</label>
+      <span class="sp"></span>
+      <button class="btn-sm ${TM.table ? "on" : ""}" id="tm-hist-tbl-btn">표 보기</button>
+    </div>
+    <div class="hist-legend">
+      <span><i class="lk line"></i>Trailing 배수</span>
+      <span><i class="lk avg"></i>기간 평균</span>
+      <span><i class="lk band"></i>평균 ±1σ</span>
+      <span><i class="lk fil"></i>실적 공시일(분모 갱신)</span>
+      <span><i class="lk nmk"></i>N/M·N/A 구간</span>
+    </div>
+    <div id="tm-hist-panels"><div class="amt-loading">추이 데이터 로딩 중...</div></div>
+    <div id="tm-hist-table"></div>
+  </div>`;
+}
+
+function tmBindHist() {
+  document.querySelectorAll("#tm-hist-seg button").forEach(b => b.addEventListener("click", () => {
+    TM.range = b.dataset.r;
+    document.querySelectorAll("#tm-hist-seg button").forEach(x => x.classList.toggle("on", x === b));
+    tmDrawHist(TM.U[TM.cur]);
+  }));
+  document.getElementById("tm-hist-band").addEventListener("change", e => { TM.band = e.target.checked; tmDrawHist(TM.U[TM.cur]); });
+  document.getElementById("tm-hist-tbl-btn").addEventListener("click", e => {
+    TM.table = !TM.table;
+    e.currentTarget.classList.toggle("on", TM.table);
+    tmDrawHist(TM.U[TM.cur]);
+  });
+}
+
+function tmNiceTicks(lo, hi, n) {
+  const step0 = (hi - lo) / n;
+  const mag = Math.pow(10, Math.floor(Math.log10(step0)));
+  const rr = step0 / mag;
+  const step = (rr < 1.5 ? 1 : rr < 3 ? 2 : rr < 7 ? 5 : 10) * mag;
+  const out = [];
+  for (let v = Math.ceil(lo / step) * step; v <= hi + 1e-9; v += step) out.push(+v.toFixed(10));
+  return { ticks: out, step };
+}
+
+async function tmDrawHist(u) {
+  const wrap = document.getElementById("tm-hist-panels");
+  if (!wrap || !u) return;
+  let S;
+  try {
+    S = await tmSeries(u);
+  } catch (e) {
+    if (TM.cur === u.code && document.getElementById("tm-hist-panels"))
+      wrap.innerHTML = `<div class="amt-loading" style="color:var(--red)">추이 데이터 로드 실패: ${escapeHtml(e.message)}</div>`;
+    return;
+  }
+  if (TM.cur !== u.code || !document.getElementById("tm-hist-panels")) return;
+  const all = S.pts;
+  if (all.length < 2) { wrap.innerHTML = `<div class="amt-loading">일별 주가 이력이 부족합니다.</div>`; return; }
+  const lastT = all[all.length - 1].t;
+  const fromD = new Date(lastT); fromD.setUTCMonth(fromD.getUTCMonth() - TM_RANGES[TM.range]);
+  const s = all.filter(p => p.t > fromD.getTime());
+  const n = s.length;
+  const fil = [];
+  for (const r of S.rows) {
+    if (r.filed > s[0].d && r.filed <= s[n - 1].d && !fil.some(f => f.filed === r.filed)) fil.push(r);
+  }
+  const W = wrap.clientWidth;
+  const M = { l: 54, r: 62, t: 16, b: 4 };
+  const X = i => M.l + (W - M.l - M.r) * (n === 1 ? 0 : i / (n - 1));
+  const panels = [
+    { key: "per", title: "PER", h: 150 },
+    { key: "evx", title: "EV/EBITDA", h: 150 },
+    { key: "adj", title: "주가", h: 110, price: true },
+  ];
+  wrap.innerHTML = panels.map((p, pi) => `<div class="hp"><div class="hp-head" id="tm-hph-${p.key}"></div>
+    <svg id="tm-hps-${p.key}" height="${p.h + (pi === panels.length - 1 ? 22 : 0)}"></svg></div>`).join("");
+
+  const ctx = [];
+  panels.forEach((p, pi) => {
+    const svg = document.getElementById("tm-hps-" + p.key), head = document.getElementById("tm-hph-" + p.key);
+    const isLast = pi === panels.length - 1;
+    const H = p.h, SH = H + (isLast ? 22 : 0);
+    const color = p.price ? TM_C.text2 : TM_C.primary;
+    const vals = s.map(x => x[p.key]);
+    const nn = vals.filter(v => v != null);
+    if (!nn.length) {
+      const why = p.key === "per" ? s[n - 1].perWhy : s[n - 1].evWhy;
+      const msg = why === "fin" ? "금융업은 EV/EBITDA를 산출하지 않음"
+        : why === "na" ? "조회 기간 전체 자료 없음(N/A)" : "조회 기간 전체 적자 → 배수 산출 불가";
+      head.innerHTML = `<span class="t">${p.title}</span><span class="v nmv">${tmX(null, why)}</span><span class="st">${msg}</span>`;
+      svg.setAttribute("height", 0);
+      return;
+    }
+    const avg = tmMean(nn), sd = Math.sqrt(tmMean(nn.map(v => (v - avg) ** 2)));
+    let lo = Math.min(...nn), hi = Math.max(...nn);
+    if (TM.band && !p.price) { lo = Math.min(lo, avg - sd); hi = Math.max(hi, avg + sd); }
+    const padv = (hi - lo) * 0.08 || Math.abs(hi) * 0.05 || 1;
+    lo -= padv; hi += padv;
+    if (!p.price) lo = Math.max(lo, 0);
+    const { ticks, step } = tmNiceTicks(lo, hi, 4);
+    const Y = v => M.t + (H - M.t - M.b) * (1 - (v - lo) / (hi - lo));
+    const yl = v => p.price ? tmNf(v) : `${tmNf(v, step < 1 ? 1 : 0)}x`;
+    let g = "";
+    for (const tv of ticks) {
+      g += `<line x1="${M.l}" x2="${W - M.r}" y1="${Y(tv)}" y2="${Y(tv)}" stroke="${TM_C.grid}"/>
+        <text x="${M.l - 7}" y="${Y(tv) + 3.5}" text-anchor="end" font-size="10" fill="${TM_C.text3}">${yl(tv)}</text>`;
+    }
+    if (TM.band && !p.price) {
+      const yT = Y(Math.min(avg + sd, hi)), yB = Y(Math.max(avg - sd, lo));
+      g += `<rect x="${M.l}" y="${yT}" width="${W - M.l - M.r}" height="${yB - yT}" fill="rgba(27,101,182,0.08)"/>
+        <line x1="${M.l}" x2="${W - M.r}" y1="${Y(avg)}" y2="${Y(avg)}" stroke="${TM_C.text3}" stroke-width="1.2" stroke-dasharray="5 4"/>`;
+    }
+    // N/M·N/A 구간 음영
+    const half = n > 1 ? (X(1) - X(0)) / 2 : 0;
+    for (let i = 0; i < n; i++) {
+      if (vals[i] != null) continue;
+      let j = i; while (j + 1 < n && vals[j + 1] == null) j++;
+      const x0 = Math.max(M.l, X(i) - half), x1 = Math.min(W - M.r, X(j) + half);
+      g += `<rect x="${x0}" y="${M.t}" width="${x1 - x0}" height="${H - M.t - M.b}" fill="${TM_C.nm}" fill-opacity="0.95"/>`;
+      const why = p.key === "per" ? s[i].perWhy : s[i].evWhy;
+      if (x1 - x0 > 56) g += `<text x="${(x0 + x1) / 2}" y="${(M.t + H) / 2 + 3}" text-anchor="middle" font-size="10" fill="${TM_C.text3}">${why === "loss" || why === "negev" ? "N/M (적자)" : "N/A"}</text>`;
+      i = j;
+    }
+    // 실적 공시일(분모 갱신) 마커
+    for (const f of fil) {
+      const i = s.findIndex(x => x.d >= f.filed);
+      if (i < 0) continue;
+      const x = X(i);
+      g += `<line x1="${x}" x2="${x}" y1="${M.t - 4}" y2="${H - M.b}" stroke="${TM_C.fil}" stroke-dasharray="2 3"/>`;
+      if (pi === 0) g += `<text x="${x}" y="${M.t - 7}" text-anchor="middle" font-size="9" fill="${TM_C.text3}">${tmQ(f.p)}${f.fe ? "*" : ""}</text>`;
+    }
+    // 라인 (N/M 구간은 끊김)
+    let path = "", pen = false;
+    vals.forEach((v, i) => {
+      if (v == null) { pen = false; return; }
+      path += `${pen ? "L" : "M"}${X(i).toFixed(1)},${Y(v).toFixed(1)}`; pen = true;
+    });
+    g += `<path d="${path}" fill="none" stroke="${color}" stroke-width="${p.price ? 1.6 : 2}" stroke-linejoin="round" stroke-linecap="round"/>`;
+    const lv = vals[n - 1];
+    if (lv != null) {
+      g += `<circle cx="${X(n - 1)}" cy="${Y(lv)}" r="3.5" fill="${color}" stroke="#fff" stroke-width="1.5"/>
+        <text x="${X(n - 1) + 8}" y="${Y(lv) + 4}" font-size="11" font-weight="700" fill="${TM_C.text}">${p.price ? tmNf(lv) : tmX(lv)}</text>`;
+    }
+    if (isLast) {
+      const every = { "3M": 1, "6M": 1, "1Y": 2, "3Y": 6 }[TM.range];
+      for (let i = 1; i < n; i++) {
+        if (s[i - 1].d.slice(5, 7) === s[i].d.slice(5, 7)) continue;
+        if ((+s[i].d.slice(5, 7) - 1) % every !== 0) continue;
+        g += `<line x1="${X(i)}" x2="${X(i)}" y1="${H - M.b}" y2="${H - M.b + 4}" stroke="${TM_C.text3}"/>
+          <text x="${X(i)}" y="${H + 15}" text-anchor="middle" font-size="10" fill="${TM_C.text3}">${s[i].d.slice(2, 4)}.${s[i].d.slice(5, 7)}</text>`;
+      }
+      g += `<line x1="${M.l}" x2="${W - M.r}" y1="${H - M.b}" y2="${H - M.b}" stroke="${TM_C.fil}"/>`;
+    }
+    g += `<line class="hx" x1="0" x2="0" y1="${M.t}" y2="${H - M.b}" stroke="${TM_C.text2}" stroke-width="1" visibility="hidden"/>
+      <circle class="hdot" r="4.5" fill="${color}" stroke="#fff" stroke-width="2" visibility="hidden"/>
+      <rect class="hov" x="${M.l}" y="0" width="${Math.max(0, W - M.l - M.r)}" height="${SH}" fill="transparent"/>`;
+    svg.setAttribute("viewBox", `0 0 ${W} ${SH}`);
+    svg.innerHTML = g;
+
+    const iMin = vals.indexOf(Math.min(...nn)), iMax = vals.indexOf(Math.max(...nn));
+    if (p.price) {
+      const ret = (s[n - 1].adj / s[0].adj - 1) * 100;
+      head.innerHTML = `<span class="t">주가</span><span class="v px">${tmNf(s[n - 1].px)}원</span>
+        <span class="st">기간 수익률 <b>${tmPct(ret)}</b> · 최저 <b>${tmNf(Math.min(...nn))}</b> (${tmD(s[iMin].d)}) · 최고 <b>${tmNf(Math.max(...nn))}</b> (${tmD(s[iMax].d)}) · 수정주가 기준</span>`;
+    } else {
+      const vs = lv != null ? ` · 현재 vs 평균 <b>${tmPct((lv / avg - 1) * 100)}</b>` : "";
+      const why = p.key === "per" ? s[n - 1].perWhy : s[n - 1].evWhy;
+      head.innerHTML = `<span class="t">${p.title}</span><span class="v ${lv == null ? "nmv" : ""}">${tmX(lv, why)}</span>
+        <span class="st">기간 평균 <b>${tmX(avg)}</b> (±1σ ${tmX(Math.max(avg - sd, 0))}~${tmX(avg + sd)}) · 최저 <b>${tmX(Math.min(...nn))}</b> (${tmD(s[iMin].d)}) · 최고 <b>${tmX(Math.max(...nn))}</b> (${tmD(s[iMax].d)})${vs}</span>`;
+    }
+    ctx.push({ svg, Y, key: p.key });
+  });
+
+  // 크로스헤어 (3개 패널 동기화) + 툴팁
+  const tip = document.getElementById("tm-htip");
+  const showAt = (i, ev) => {
+    const pt = s[i], x = X(i);
+    for (const c of ctx) {
+      const hx = c.svg.querySelector(".hx"), hd = c.svg.querySelector(".hdot");
+      hx.setAttribute("x1", x); hx.setAttribute("x2", x); hx.setAttribute("visibility", "visible");
+      const v = pt[c.key];
+      if (v != null) { hd.setAttribute("cx", x); hd.setAttribute("cy", c.Y(v)); hd.setAttribute("visibility", "visible"); }
+      else hd.setAttribute("visibility", "hidden");
+    }
+    const r = pt.row;
+    tip.innerHTML = `<div class="h">${tmD(pt.d)} (${tmWK[new Date(pt.t).getUTCDay()]})</div>
+      <div class="r"><span>PER</span><b class="${pt.per == null ? "nm" : ""}">${tmX(pt.per, pt.perWhy)}</b></div>
+      <div class="r"><span>EV/EBITDA</span><b class="${pt.evx == null ? "nm" : ""}">${tmX(pt.evx, pt.evWhy)}</b></div>
+      <div class="r"><span>주가 (종가)</span><b>${tmNf(pt.px)}원</b></div>
+      <div class="r"><span>시가총액</span><b>${tmJoTxt(pt.mcap)}</b></div>
+      <div class="ft">${r ? `재무 기준 ${tmQ(r.p)} (LTM ${tmLtmSpan(r.p)}) · ${tmD(r.filed)} 공시${r.fe ? "(추정)" : ""} 반영` : "공시된 LTM 실적 없음"}</div>`;
+    tip.style.display = "block";
+    const tw = tip.offsetWidth;
+    tip.style.left = (ev.clientX + 16 + tw > window.innerWidth ? ev.clientX - tw - 16 : ev.clientX + 16) + "px";
+    tip.style.top = (ev.clientY - 40) + "px";
+  };
+  const hide = () => {
+    tip.style.display = "none";
+    for (const c of ctx) {
+      c.svg.querySelector(".hx").setAttribute("visibility", "hidden");
+      c.svg.querySelector(".hdot").setAttribute("visibility", "hidden");
+    }
+  };
+  for (const c of ctx) {
+    const hov = c.svg.querySelector(".hov");
+    hov.addEventListener("mousemove", ev => {
+      const rx = ev.clientX - c.svg.getBoundingClientRect().left;
+      const i = Math.max(0, Math.min(n - 1, Math.round((rx - M.l) / (W - M.l - M.r) * (n - 1))));
+      showAt(i, ev);
+    });
+    hov.addEventListener("mouseleave", hide);
+  }
+  tmDrawHistTable(s);
+}
+
+// 표 보기 — 월말 기준 (차트와 같은 값)
+function tmDrawHistTable(s) {
+  const el = document.getElementById("tm-hist-table");
+  if (!el) return;
+  if (!TM.table) { el.innerHTML = ""; return; }
+  const rows = [];
+  for (let i = 0; i < s.length; i++) {
+    if (i + 1 >= s.length || s[i + 1].d.slice(0, 7) !== s[i].d.slice(0, 7)) rows.push(s[i]);
+  }
+  rows.reverse();
+  el.innerHTML = `<div class="hist-table"><table class="tm-table">
+    <thead><tr><th class="l">일자 (월말)</th><th>주가<span class="th-unit">(원)</span></th><th>시가총액<span class="th-unit">(억원)</span></th>
+      <th>PER</th><th>EV/EBITDA</th><th class="l">재무 기준 (LTM)</th></tr></thead>
+    <tbody>${rows.map(r => `<tr><td class="l">${tmD(r.d)}</td><td>${tmNf(r.px)}</td><td>${tmEok(r.mcap)}</td>
+      <td class="mult ${r.per == null ? "nm" : ""}">${tmX(r.per, r.perWhy)}</td><td class="mult ${r.evx == null ? "nm" : ""}">${tmX(r.evx, r.evWhy)}</td>
+      <td class="l">${r.row ? `${tmQ(r.row.p)} (${tmLtmSpan(r.row.p)})` : "-"}</td></tr>`).join("")}</tbody></table></div>`;
 }
 
 function renderValIncome() {

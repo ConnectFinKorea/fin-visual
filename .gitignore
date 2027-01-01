@@ -16,6 +16,8 @@ data/revenue.json
 data/financial_status.json
 data/news_thebell.json
 data/trading_fin.json
+data/trading_idx.json
+data/trading_q_*.json
 data/trading_px_*.json
 data/_trading_px_changed.txt
 data/_trading_cache/
