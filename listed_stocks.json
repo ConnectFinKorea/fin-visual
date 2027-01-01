@@ -1,6 +1,6 @@
 {
   "version": "1.1",
-  "generated_at": "2026-12-31T15:02:15+0000",
+  "generated_at": "2027-01-01T15:02:51+0000",
   "source": "DART OpenAPI corpCode.xml",
   "note": "시장구분(KOSPI/KOSDAQ/KONEX)은 industry_mapping.json 에서 join",
   "count": 4034,
@@ -5236,11 +5236,6 @@
       "name": "메가스터디"
     },
     {
-      "stock_code": "002070",
-      "corp_code": "00107677",
-      "name": "비비안"
-    },
-    {
       "stock_code": "056080",
       "corp_code": "00234227",
       "name": "유진로봇"
@@ -5904,11 +5899,6 @@
       "stock_code": "002200",
       "corp_code": "00158112",
       "name": "한국수출포장공업"
-    },
-    {
-      "stock_code": "328130",
-      "corp_code": "01397620",
-      "name": "루닛"
     },
     {
       "stock_code": "013310",
@@ -6941,11 +6931,6 @@
       "name": "푸드웰"
     },
     {
-      "stock_code": "378800",
-      "corp_code": "01387164",
-      "name": "샤페론"
-    },
-    {
       "stock_code": "417010",
       "corp_code": "01524118",
       "name": "나노팀"
@@ -7459,11 +7444,6 @@
       "stock_code": "066350",
       "corp_code": "00397243",
       "name": "티엔아이"
-    },
-    {
-      "stock_code": "153460",
-      "corp_code": "00842585",
-      "name": "네이블"
     },
     {
       "stock_code": "179720",
@@ -13261,11 +13241,6 @@
       "name": "링크드"
     },
     {
-      "stock_code": "208640",
-      "corp_code": "01049422",
-      "name": "썸에이지"
-    },
-    {
       "stock_code": "003920",
       "corp_code": "00107598",
       "name": "남양유업"
@@ -14379,11 +14354,6 @@
       "stock_code": "296160",
       "corp_code": "01156795",
       "name": "프로젠"
-    },
-    {
-      "stock_code": "091440",
-      "corp_code": "00560122",
-      "name": "한울소재과학"
     },
     {
       "stock_code": "204840",
@@ -18796,6 +18766,36 @@
       "name": "폴라리스오피스"
     },
     {
+      "stock_code": "002070",
+      "corp_code": "00107677",
+      "name": "비비안"
+    },
+    {
+      "stock_code": "087260",
+      "corp_code": "00556615",
+      "name": "모바일어플라이언스"
+    },
+    {
+      "stock_code": "271940",
+      "corp_code": "00972503",
+      "name": "일진하이솔루스"
+    },
+    {
+      "stock_code": "091440",
+      "corp_code": "00560122",
+      "name": "한울소재과학"
+    },
+    {
+      "stock_code": "142760",
+      "corp_code": "00587925",
+      "name": "모아라이프플러스"
+    },
+    {
+      "stock_code": "153460",
+      "corp_code": "00842585",
+      "name": "네이블"
+    },
+    {
       "stock_code": "439960",
       "corp_code": "01802928",
       "name": "코스모로보틱스"
@@ -18959,6 +18959,21 @@
       "stock_code": "480200",
       "corp_code": "01860700",
       "name": "인터엑스"
+    },
+    {
+      "stock_code": "208640",
+      "corp_code": "01049422",
+      "name": "썸에이지"
+    },
+    {
+      "stock_code": "378800",
+      "corp_code": "01387164",
+      "name": "샤페론"
+    },
+    {
+      "stock_code": "328130",
+      "corp_code": "01397620",
+      "name": "루닛"
     },
     {
       "stock_code": "237750",
@@ -19766,11 +19781,6 @@
       "name": "케이이엠텍"
     },
     {
-      "stock_code": "087260",
-      "corp_code": "00556615",
-      "name": "모바일어플라이언스"
-    },
-    {
       "stock_code": "008500",
       "corp_code": "00146542",
       "name": "일정실업"
@@ -20026,11 +20036,6 @@
       "name": "쎄노텍"
     },
     {
-      "stock_code": "142760",
-      "corp_code": "00587925",
-      "name": "모아라이프플러스"
-    },
-    {
       "stock_code": "035290",
       "corp_code": "00249502",
       "name": "골드앤에스"
@@ -20069,11 +20074,6 @@
       "stock_code": "462980",
       "corp_code": "01728167",
       "name": "아이지넷"
-    },
-    {
-      "stock_code": "271940",
-      "corp_code": "00972503",
-      "name": "일진하이솔루스"
     },
     {
       "stock_code": "024890",
