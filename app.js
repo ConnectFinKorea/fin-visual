@@ -4685,6 +4685,7 @@ async function renderNewsThebell() {
       fSource: "all",          // 출처 필터
       fAccess: "all",          // 접근 필터: all | free | paid
       fDate: "",               // 날짜(기사일자) 필터 — 정확히 그 하루, "" = 전체
+      fQuery: "",              // 제목 검색어 — 띄어쓰기로 나눈 단어가 모두 포함된 기사
       page: 1,
     };
     drawThebellNews();
@@ -4720,17 +4721,121 @@ function thebellSrc(it) {
   return list[0] || "-";
 }
 
+// 검색어 → 소문자 단어 배열 (띄어쓰기 구분, 빈 값 제거)
+function thebellQueryTerms(q) {
+  return (q || "").toLowerCase().split(/\s+/).filter(Boolean);
+}
+
+// 제목에서 검색 단어를 <mark>로 강조 (나머지는 escape)
+function thebellHighlight(text, terms) {
+  const s = text || "";
+  if (!terms.length) return escapeHtml(s);
+  const esc = terms.slice().sort((a, b) => b.length - a.length)
+    .map(t => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+  const re = new RegExp(`(${esc.join("|")})`, "gi");
+  return s.split(re)
+    .map((part, i) => (i % 2 ? `<mark class="news-hl">${escapeHtml(part)}</mark>` : escapeHtml(part)))
+    .join("");
+}
+
+// 화면 골격(헤더·필터 행·페이저 틀)은 한 번만 그리고, 필터·검색·페이지 변경 시엔
+// drawThebellRows()로 기사 행/건수/페이저만 교체 → 검색창 포커스·한글 조합 입력 유지
 function drawThebellNews() {
   const st = thebellState;
+
+  // 출처 드롭다운 옵션 (우선순위 기준 표시 출처 중 존재하는 것만)
+  const present = new Set(st.items.map(thebellSrc));
+  const srcOpts = THEBELL_SRC_PRIORITY.filter(s => present.has(s));
+  const srcSelect = `<select class="news-fsel" data-f="source">
+      <option value="all"${st.fSource === "all" ? " selected" : ""}>전체</option>
+      ${srcOpts.map(s => `<option value="${escapeAttr(s)}"${st.fSource === s ? " selected" : ""}>${escapeHtml(s)}</option>`).join("")}
+    </select>`;
+  const accSelect = `<select class="news-fsel" data-f="access">
+      <option value="all"${st.fAccess === "all" ? " selected" : ""}>전체</option>
+      <option value="free"${st.fAccess === "free" ? " selected" : ""}>무료</option>
+      <option value="paid"${st.fAccess === "paid" ? " selected" : ""}>유료</option>
+    </select>`;
+  const dateInput = `<input type="date" class="news-fdate" value="${escapeAttr(st.fDate)}" title="해당 날짜 기사만 표시">`;
+  const searchInput = `<input type="search" class="news-fsearch" value="${escapeAttr(st.fQuery)}"
+      placeholder="제목 검색 (띄어쓰기로 여러 단어 — 모두 포함된 기사)" autocomplete="off" spellcheck="false">`;
+
+  $main.innerHTML = `
+    <div class="news-toolbar">
+      <div class="page-title">TheBell <span class="crumb">/ News · Deal·Finance·Invest</span></div>
+    </div>
+    <div class="news-meta"></div>
+    <div class="news-list">
+      <div class="news-row head">
+        <span class="num">#</span>
+        <span class="news-title-col">제목</span>
+        <span class="news-src">출처</span>
+        <span class="news-date">날짜</span>
+        <span class="news-freedate">Free date</span>
+        <span class="news-access">접근</span>
+      </div>
+      <div class="news-row filter">
+        <span></span>
+        <span>${searchInput}</span>
+        <span>${srcSelect}</span>
+        <span>${dateInput}</span>
+        <span></span>
+        <span>${accSelect}</span>
+      </div>
+    </div>
+    <div class="news-pager"></div>
+    <div class="amount-footnote">
+      출처: <a href="${escapeAttr(st.listUrl)}" target="_blank" rel="noopener">TheBell Deal·Finance·Invest</a> ·
+      기사를 클릭하면 TheBell 사이트로 이동합니다 · 날짜 = 기사 작성일 · Free date = 무료로 처음 관측된 날짜.
+    </div>`;
+
+  // 출처/접근 드롭다운
+  $main.querySelectorAll(".news-fsel").forEach(sel => {
+    sel.addEventListener("change", () => {
+      if (sel.dataset.f === "source") st.fSource = sel.value;
+      else st.fAccess = sel.value;
+      st.page = 1;
+      drawThebellRows();
+    });
+  });
+  // 날짜 선택 (정확히 그 하루)
+  const fd = $main.querySelector(".news-fdate");
+  if (fd) fd.addEventListener("change", () => {
+    st.fDate = fd.value;
+    st.page = 1;
+    drawThebellRows();
+  });
+  // 제목 검색 (입력 즉시 반영, 한글 조합 중 글자도 포함)
+  const fq = $main.querySelector(".news-fsearch");
+  if (fq) fq.addEventListener("input", () => {
+    st.fQuery = fq.value;
+    st.page = 1;
+    drawThebellRows();
+  });
+
+  drawThebellRows();
+}
+
+function drawThebellRows() {
+  const st = thebellState;
+  const list = $main.querySelector(".news-list");
+  const pagerEl = $main.querySelector(".news-pager");
+  const metaEl = $main.querySelector(".news-meta");
+  if (!st || !list || !pagerEl || !metaEl) return;
+
   const ts = st.generatedAt ? new Date(st.generatedAt).toLocaleString("ko-KR") : "-";
   const freeCnt = st.items.filter(it => !it.is_paid).length;
+  const terms = thebellQueryTerms(st.fQuery);
 
-  // 필터 적용 (출처 + 날짜(그 하루) + 접근)
+  // 필터 적용 (출처 + 날짜(그 하루) + 접근 + 제목 검색)
   let filtered = st.items;
   if (st.fSource !== "all") filtered = filtered.filter(it => thebellSrc(it) === st.fSource);
   if (st.fAccess === "free") filtered = filtered.filter(it => !it.is_paid);
   else if (st.fAccess === "paid") filtered = filtered.filter(it => it.is_paid);
   if (st.fDate) filtered = filtered.filter(it => (it.date || "").slice(0, 10) === st.fDate);
+  if (terms.length) filtered = filtered.filter(it => {
+    const t = (it.title || "").toLowerCase();
+    return terms.every(w => t.includes(w));
+  });
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / THEBELL_PAGE_SIZE));
   if (st.page > totalPages) st.page = totalPages;
@@ -4748,7 +4853,7 @@ function drawThebellNews() {
       rows += `<a class="news-row" href="${escapeAttr(it.url)}" target="_blank" rel="noopener">
         <span class="num">${String(start + i + 1).padStart(2, "0")}</span>
         <span class="news-title-col">
-          <span class="news-title-text">${escapeHtml(it.title)}</span>
+          <span class="news-title-text">${thebellHighlight(it.title, terms)}</span>
           ${it.meta ? `<span class="news-meta-line">${escapeHtml(it.meta)}</span>` : ""}
         </span>
         <span class="news-src">${escapeHtml(thebellSrc(it))}</span>
@@ -4759,19 +4864,11 @@ function drawThebellNews() {
     });
   }
 
-  // 출처 드롭다운 옵션 (우선순위 기준 표시 출처 중 존재하는 것만)
-  const present = new Set(st.items.map(thebellSrc));
-  const srcOpts = THEBELL_SRC_PRIORITY.filter(s => present.has(s));
-  const srcSelect = `<select class="news-fsel" data-f="source">
-      <option value="all"${st.fSource === "all" ? " selected" : ""}>전체</option>
-      ${srcOpts.map(s => `<option value="${escapeAttr(s)}"${st.fSource === s ? " selected" : ""}>${escapeHtml(s)}</option>`).join("")}
-    </select>`;
-  const accSelect = `<select class="news-fsel" data-f="access">
-      <option value="all"${st.fAccess === "all" ? " selected" : ""}>전체</option>
-      <option value="free"${st.fAccess === "free" ? " selected" : ""}>무료</option>
-      <option value="paid"${st.fAccess === "paid" ? " selected" : ""}>유료</option>
-    </select>`;
-  const dateInput = `<input type="date" class="news-fdate" value="${escapeAttr(st.fDate)}" title="해당 날짜 기사만 표시">`;
+  metaEl.innerHTML = `전체 ${st.items.length}건 · 무료 ${freeCnt}건 · 필터 결과 ${filtered.length}건 · 최근 ${st.retentionDays}일 · 갱신 ${escapeHtml(ts)}`;
+
+  // 기사 행만 교체 (헤더·필터 행은 유지)
+  list.querySelectorAll("a.news-row, .news-empty").forEach(el => el.remove());
+  list.insertAdjacentHTML("beforeend", rows);
 
   // 페이지네이션 컨트롤
   const pagerBtns = thebellPager(st.page, totalPages).map(p =>
@@ -4779,68 +4876,19 @@ function drawThebellNews() {
       ? `<span class="pg-ellipsis">…</span>`
       : `<button class="pg-num${p === st.page ? " active" : ""}" data-page="${p}">${p}</button>`
   ).join("");
-  const pager = `
-    <div class="news-pager">
+  pagerEl.innerHTML = `
       <button class="pg-arrow" data-page="${st.page - 1}" ${st.page <= 1 ? "disabled" : ""}>‹</button>
       ${pagerBtns}
-      <button class="pg-arrow" data-page="${st.page + 1}" ${st.page >= totalPages ? "disabled" : ""}>›</button>
-    </div>`;
+      <button class="pg-arrow" data-page="${st.page + 1}" ${st.page >= totalPages ? "disabled" : ""}>›</button>`;
 
-  const shown = filtered.length;
-  $main.innerHTML = `
-    <div class="news-toolbar">
-      <div class="page-title">TheBell <span class="crumb">/ News · Deal·Finance·Invest</span></div>
-    </div>
-    <div class="news-meta">전체 ${st.items.length}건 · 무료 ${freeCnt}건 · 필터 결과 ${shown}건 · 최근 ${st.retentionDays}일 · 갱신 ${escapeHtml(ts)}</div>
-    <div class="news-list">
-      <div class="news-row head">
-        <span class="num">#</span>
-        <span class="news-title-col">제목</span>
-        <span class="news-src">출처</span>
-        <span class="news-date">날짜</span>
-        <span class="news-freedate">Free date</span>
-        <span class="news-access">접근</span>
-      </div>
-      <div class="news-row filter">
-        <span></span>
-        <span></span>
-        <span>${srcSelect}</span>
-        <span>${dateInput}</span>
-        <span></span>
-        <span>${accSelect}</span>
-      </div>
-      ${rows}
-    </div>
-    ${pager}
-    <div class="amount-footnote">
-      출처: <a href="${escapeAttr(st.listUrl)}" target="_blank" rel="noopener">TheBell Deal·Finance·Invest</a> ·
-      기사를 클릭하면 TheBell 사이트로 이동합니다 · 날짜 = 기사 작성일 · Free date = 무료로 처음 관측된 날짜.
-    </div>`;
-
-  // 출처/접근 드롭다운
-  $main.querySelectorAll(".news-fsel").forEach(sel => {
-    sel.addEventListener("change", () => {
-      if (sel.dataset.f === "source") st.fSource = sel.value;
-      else st.fAccess = sel.value;
-      st.page = 1;
-      drawThebellNews();
-    });
-  });
-  // 날짜 선택 (정확히 그 하루)
-  const fd = $main.querySelector(".news-fdate");
-  if (fd) fd.addEventListener("change", () => {
-    st.fDate = fd.value;
-    st.page = 1;
-    drawThebellNews();
-  });
   // 페이지 이동
-  $main.querySelectorAll(".pg-num, .pg-arrow").forEach(b => {
+  pagerEl.querySelectorAll(".pg-num, .pg-arrow").forEach(b => {
     if (b.disabled) return;
     b.addEventListener("click", () => {
       const p = parseInt(b.dataset.page, 10);
       if (!isNaN(p) && p >= 1 && p <= totalPages && p !== st.page) {
         st.page = p;
-        drawThebellNews();
+        drawThebellRows();
         $main.scrollTop = 0;
       }
     });

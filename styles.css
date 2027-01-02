@@ -1305,7 +1305,7 @@ table.pef-table tbody td.pef-blank { border-top-color: transparent; }
   padding: 6px 12px;
   cursor: default;
 }
-.news-fsel, .news-fdate {
+.news-fsel, .news-fdate, .news-fsearch {
   width: 100%;
   font-family: inherit;
   font-size: 11px;
@@ -1315,10 +1315,19 @@ table.pef-table tbody td.pef-blank { border-top-color: transparent; }
   border-radius: 6px;
   padding: 4px 5px;
 }
-.news-fsel:focus, .news-fdate:focus {
+.news-fsel:focus, .news-fdate:focus, .news-fsearch:focus {
   outline: none;
   border-color: var(--primary);
   box-shadow: 0 0 0 2px var(--primary-light);
+}
+.news-fsearch { padding: 4px 8px; }
+.news-fsearch::placeholder { color: var(--text-3); }
+/* 제목 검색어 강조 */
+.news-row .news-hl {
+  background: rgba(27, 101, 182, 0.16);
+  color: var(--primary-dark);
+  border-radius: 2px;
+  padding: 0 1px;
 }
 .news-row:first-child { border-top: none; }
 .news-row.head {
@@ -1478,7 +1487,7 @@ a.news-row:hover { background: var(--primary-light); }
   .news-row .news-src { font-size: 9px; }
   .news-row .news-date,
   .news-row .news-freedate { font-size: 8.5px; }
-  .news-fsel, .news-fdate { font-size: 9px; padding: 3px 2px; }
+  .news-fsel, .news-fdate, .news-fsearch { font-size: 9px; padding: 3px 2px; }
   .access-badge {
     min-width: 30px;
     padding: 2px 4px;
