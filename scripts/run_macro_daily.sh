@@ -15,6 +15,9 @@ echo "================================================================"
 echo "[Macro Eco/Daily] 시작 $(date -u +%Y-%m-%dT%H:%M:%SZ)"
 echo "================================================================"
 
+# 직전 macro.json 수신 → 수집 실패한 지표는 직전 값 유지 (update_macro.py load_previous)
+bash scripts/fetch_from_snapshot.sh macro.json
+
 if python scripts/update_macro.py; then
   bash scripts/push_to_snapshot.sh macro.json
 else

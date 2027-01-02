@@ -452,17 +452,57 @@ def collect_unemp():
 
 # ===================== main =====================
 
+def load_previous():
+    """직전 macro.json (run_macro_daily.sh 가 data-snapshot 에서 data/ 로 받아둔 것).
+    지표 하나가 실패하면 그 지표만 직전 값을 유지하는 데 사용."""
+    try:
+        with open(OUT_PATH, encoding="utf-8") as f:
+            return json.load(f)
+    except Exception as e:
+        print(f"  (직전 macro.json 없음/읽기 실패: {e})")
+        return {}
+
+
+COLLECTORS = [
+    ("prime", collect_prime),
+    ("bond", collect_bond),
+    ("gdpcpi", collect_gdp_inflation),
+    ("unemp", collect_unemp),
+]
+
+
 def main():
     now = datetime.now(KST)
+    today = now.strftime("%Y-%m-%d")
+    prev = load_previous()
     out = {
         "schema": 1,
-        "generated_at": now.strftime("%Y-%m-%d"),
+        "generated_at": today,
         "generated_at_full": now.isoformat(),
-        "prime": collect_prime(),
-        "bond": collect_bond(),
-        "gdpcpi": collect_gdp_inflation(),
-        "unemp": collect_unemp(),
     }
+    # 지표별 독립 수집: 외부 소스 하나가 죽어도(예: 2026-12-24~ BIS API 503) 나머지는 갱신.
+    # 실패한 지표는 직전 값 유지 + 그 지표의 updated(=화면 기준일)도 직전 수집일 그대로.
+    # 키 미설정(sys.exit)은 잡지 않음 → 설정 오류는 그대로 실패 처리.
+    failed = []
+    for key, fn in COLLECTORS:
+        try:
+            block = fn()
+            block["updated"] = today
+            out[key] = block
+        except Exception as e:
+            failed.append(key)
+            print(f"WARN: [{key}] 수집 실패 — {type(e).__name__}: {e}")
+            if prev.get(key):
+                block = prev[key]
+                block.setdefault("updated", prev.get("generated_at"))
+                out[key] = block
+                print(f"  → 직전 값 유지 (기준일 {block['updated']})")
+            else:
+                print("  → 직전 값도 없음: 이 지표는 빠진 채 저장")
+    if len(failed) == len(COLLECTORS):
+        print("ERROR: 전 지표 수집 실패 — 저장·push 하지 않음")
+        sys.exit(1)
+    out["failed"] = failed
     os.makedirs(DATA_DIR, exist_ok=True)
     with open(OUT_PATH, "w", encoding="utf-8") as f:
         json.dump(out, f, ensure_ascii=False, separators=(",", ":"))

@@ -3282,6 +3282,11 @@ const macroState = {
   show: { Korea: true, US: true, Japan: true, China: true },
 };
 
+// 지표별 기준일: 수집 실패로 직전 값을 유지한 지표는 직전 수집일 (구버전 데이터는 전체 생성일)
+function macroAsOf(block) {
+  return (block && block.updated) || macroData.generated_at || "-";
+}
+
 async function fetchMacro() {
   try {
     const r = await fetch(MACRO_URL());
@@ -3322,7 +3327,7 @@ async function renderMacroChart(kind) {
 
 function paintMacro(kind, title) {
   const block = macroData[kind];
-  const asof = macroData.generated_at || "-";
+  const asof = macroAsOf(block);
   const periodOpts = MACRO_PERIODS.map(y =>
     `<option value="${y}"${y === macroState.years ? " selected" : ""}>${y}년</option>`).join("");
   const selCount = MACRO_COUNTRIES.filter(c => macroState.show[c.code]).length;
@@ -3545,7 +3550,7 @@ async function renderMacroBond() {
 
 function paintMacroBond(title) {
   const block = macroData.bond;
-  const asof = macroData.generated_at || "-";
+  const asof = macroAsOf(block);
   const periodOpts = MACRO_PERIODS.map(y => `<option value="${y}"${y === macroState.years ? " selected" : ""}>${y}년</option>`).join("");
   const panels = BOND_COUNTRIES.map(code => {
     const c = MACRO_COUNTRIES.find(x => x.code === code);
@@ -3712,7 +3717,7 @@ function unempLatest(code) {
 
 function paintMacroUnemp(title) {
   const block = macroData.unemp;
-  const asof = macroData.generated_at || "-";
+  const asof = macroAsOf(block);
   const periodOpts = MACRO_PERIODS.map(y => `<option value="${y}"${y === macroState.years ? " selected" : ""}>${y}년</option>`).join("");
   const panels = UNEMP_COUNTRIES.map(code => {
     const c = MACRO_COUNTRIES.find(x => x.code === code);
@@ -3860,7 +3865,7 @@ async function renderMacroGdpCpi() {
 
 function paintMacroGdpCpi(title) {
   const block = macroData.gdpcpi;
-  const asof = macroData.generated_at || "-";
+  const asof = macroAsOf(block);
   const periodOpts = MACRO_PERIODS.map(y => `<option value="${y}"${y === macroState.years ? " selected" : ""}>${y}년</option>`).join("");
   const panels = GDPCPI_COUNTRIES.map(code => {
     const c = MACRO_COUNTRIES.find(x => x.code === code);
