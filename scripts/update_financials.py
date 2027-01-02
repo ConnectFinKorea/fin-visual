@@ -2,6 +2,12 @@
 DART 단일회사 주요계정(fnlttSinglAcntAll) 통합 수집
   → data/revenue.json + data/financial_status.json (한 번의 패스로 둘 다 생성)
 
+financial_status.json (schema 2):
+  계정별 {y0, y1, y2} = 최근 사업보고서의 당기·전기·전전기 (예: FY25·FY24·FY23)
+  ltm = {label "26.3Q", bsns_year, reprt_code, bs{}, is{}} — 최근 분기·반기보고서 기준
+        손익 LTM = FY + 당해 누적 − 전년 동기 누적, 재무상태표 = 해당 분기말 잔액
+        LTM 보고서는 매출 수집이 이미 부른 보고서를 공유 캐시로 재사용 → 추가 호출 없음
+
 기존 update_revenue.py + update_financial_status.py 를 통합한 스크립트.
 종목당 보고서를 '공유 캐시'로 한 번만 호출해 매출(분기/반기/연간 단독)과
 재무상태표(BS)·손익계산서(IS) 연말값을 동시에 추출 → DART 호출 수 대폭 절감
@@ -88,8 +94,25 @@ IS_ACCOUNTS = {
         "법인세차감전계속사업이익", "법인세차감전순손익",
         "법인세비용차감전순손익(손실)",
     ],
-    "법인세":            ["법인세비용", "법인세"],
-    "당기순이익":        ["당기순이익", "당기순이익(손실)", "연결당기순이익"],
+    "법인세":            ["법인세비용", "법인세", "법인세비용(수익)", "법인세수익(비용)"],
+    "당기순이익":        ["당기순이익", "당기순이익(손실)", "연결당기순이익",
+                          "분기순이익", "분기순이익(손실)", "반기순이익", "반기순이익(손실)"],
+}
+# 표준계정 ID (fnlttSinglAcntAll account_id) — 계정명보다 먼저 매칭. 없는 회사만 위 계정명 후보 사용.
+# 매출원가: 영업비용(ifrs-full_OperatingExpense)은 매출원가가 없는 회사만 이름 후보로 잡힘.
+ACCOUNT_IDS = {
+    "자산총계":         ["ifrs-full_Assets"],
+    "부채총계":         ["ifrs-full_Liabilities"],
+    "자본총계":         ["ifrs-full_Equity"],
+    "매출액":           ["ifrs-full_Revenue"],
+    "매출원가":         ["ifrs-full_CostOfSales"],
+    "판매관리비":       ["dart_TotalSellingGeneralAdministrativeExpenses",
+                         "ifrs-full_SellingGeneralAndAdministrativeExpense"],
+    "영업이익":         ["dart_OperatingIncomeLoss", "ifrs-full_ProfitLossFromOperatingActivities"],
+    "영업외손익":       ["dart_NonOperatingProfitLoss"],
+    "법인세차감전손익": ["ifrs-full_ProfitLossBeforeTax"],
+    "법인세":           ["ifrs-full_IncomeTaxExpenseContinuingOperations"],
+    "당기순이익":       ["ifrs-full_ProfitLoss"],
 }
 
 
@@ -320,40 +343,67 @@ def compute_revenue(corp_code, cache, candidates):
 
 # ===================== 재무상태표/손익계산서(Financial) 추출 =====================
 
-def extract_accounts(items, accounts_map, sj_div_set):
-    """items 에서 라벨별 {y0, y1} 추출. y0=thstrm(당기), y1=frmtrm(전기)."""
-    matched = {}
+def match_accounts(items, accounts_map, sj_div_set):
+    """라벨별 DART 항목(dict) 또는 None.
+    표준계정 ID(ACCOUNT_IDS) 우선 → 없으면 후보 계정명 순서대로 첫 일치.
+    (계정명은 회사·보고서마다 달라짐: '분기순이익', '법인세비용(수익)', '영업손실', '자산' 등)"""
+    by_id, by_nm = {}, {}
     for it in items or []:
         sj = (it.get("sj_div") or "").strip()
         if sj not in sj_div_set:
             continue
+        aid = (it.get("account_id") or "").strip()
         nm = (it.get("account_nm") or "").strip()
-        if nm and nm not in matched:
-            matched[nm] = it
-
+        if aid and aid not in by_id:
+            by_id[aid] = it
+        if nm and nm not in by_nm:
+            by_nm[nm] = it
     out = {}
     for label, names in accounts_map.items():
-        target = None
-        for n in names:
-            if n in matched:
-                target = matched[n]
-                break
-        if target is None:
-            out[label] = {"y0": None, "y1": None}
+        it = next((by_id[a] for a in ACCOUNT_IDS.get(label, ()) if a in by_id), None)
+        if it is None:
+            it = next((by_nm[n] for n in names if n in by_nm), None)
+        out[label] = it
+    return out
+
+
+def extract_accounts(items, accounts_map, sj_div_set):
+    """items 에서 라벨별 {y0, y1, y2} 추출.
+    y0=thstrm(당기), y1=frmtrm(전기), y2=bfefrmtrm(전전기 — 사업보고서에만 있음)."""
+    out = {}
+    for label, it in match_accounts(items, accounts_map, sj_div_set).items():
+        if it is None:
+            out[label] = {"y0": None, "y1": None, "y2": None}
         else:
             out[label] = {
-                "y0": parse_amount(target.get("thstrm_amount")),
-                "y1": parse_amount(target.get("frmtrm_amount")),
+                "y0": parse_amount(it.get("thstrm_amount")),
+                "y1": parse_amount(it.get("frmtrm_amount")),
+                "y2": parse_amount(it.get("bfefrmtrm_amount")),
             }
     return out
 
 
-def compute_nonop_net(is_data):
+def fix_tax_sign(pt, tax, ni):
+    """법인세 부호 보정. 일부 회사는 법인세수익(환급)도 양수로 공시함
+    (예: 아시아나항공 FY25 법인세차감전 −4,208억 · '법인세비용(수익)' +1,283억 · 당기순손실 −2,925억).
+    법인세차감전 − 법인세 = 당기순이익 이 성립하는 부호를 택하고,
+    중단영업손익 등으로 어느 부호도 성립하지 않으면 공시값 그대로 둔다."""
+    if None in (pt, tax, ni) or tax == 0:
+        return tax
+    tol = max(1_000_000, abs(pt) * 0.001)
+    if abs(pt - tax - ni) <= tol:
+        return tax
+    if abs(pt + tax - ni) <= tol:
+        return -tax
+    return tax
+
+
+def compute_nonop_net(is_data, keys=("y0", "y1", "y2")):
     """영업외손익 미보고 시 영업외수익 − 영업외비용으로 계산."""
-    no = is_data.get("영업외손익", {"y0": None, "y1": None})
-    inc = is_data.get("영업외수익", {"y0": None, "y1": None})
-    exp = is_data.get("영업외비용", {"y0": None, "y1": None})
-    for k in ("y0", "y1"):
+    no = is_data.get("영업외손익", {k: None for k in keys})
+    inc = is_data.get("영업외수익", {k: None for k in keys})
+    exp = is_data.get("영업외비용", {k: None for k in keys})
+    for k in keys:
         if no.get(k) is None and inc.get(k) is not None and exp.get(k) is not None:
             no[k] = inc[k] - exp[k]
     is_data["영업외손익"] = no
@@ -393,20 +443,98 @@ def extract_period_dates(items):
     return y0, y1
 
 
-def compute_financial(corp_code, cache, target_year):
-    """연간 사업보고서(11011) 연말 BS/IS 추출. 공유 캐시 재사용. dict | None."""
+FY3_KEY_ACCOUNTS = (("bs", "자산총계"), ("is", "매출액"), ("is", "영업이익"), ("is", "당기순이익"))
+
+
+def fill_y2_from_prior_report(corp_code, cache, year, bs, is_):
+    """전전기(y2)가 사업보고서에 없을 때만: 직전 연도 사업보고서의 전기(frmtrm)로 보충.
+    (대부분 사업보고서에 전전기가 있어 추가 호출 없음)"""
+    if any(({"bs": bs, "is": is_}[k][lab].get("y2") is not None) for k, lab in FY3_KEY_ACCOUNTS):
+        return
+    prior = get_report(corp_code, year - 1, "11011", cache)
+    if not prior:
+        return
+    for acc, amap, sj in ((bs, BS_ACCOUNTS, {"BS"}), (is_, IS_ACCOUNTS, {"IS", "CIS"})):
+        for label, v in extract_accounts(prior, amap, sj).items():
+            if acc[label].get("y2") is None:
+                acc[label]["y2"] = v["y1"]
+
+
+# ===================== LTM (최근 분기·반기 보고서 기준) =====================
+# LTM = 최근 사업연도(FY) + 당해 누적 − 전년 동기 누적.  재무상태표는 해당 분기말 잔액.
+INTERIM_Q = {"11013": 1, "11012": 2, "11014": 3}     # 1분기 / 반기 / 3분기 보고서
+
+
+def extract_ytd(items, reprt_code):
+    """분기·반기 보고서 손익 라벨별 (당해 누적, 전년 동기 누적).
+    누적은 thstrm_add_amount / frmtrm_add_amount. 1분기는 3개월 = 누적이라 단일 금액으로 보충.
+    반기·3분기에서 누적이 비어 있으면 3개월 값으로 대체하지 않는다(LTM 과소 계상 방지)."""
+    out = {}
+    for label, it in match_accounts(items, IS_ACCOUNTS, {"IS", "CIS"}).items():
+        if it is None:
+            out[label] = (None, None)
+            continue
+        cur = parse_amount(it.get("thstrm_add_amount"))
+        prev = parse_amount(it.get("frmtrm_add_amount"))
+        if reprt_code == "11013":
+            if cur is None:
+                cur = parse_amount(it.get("thstrm_amount"))
+            if prev is None:
+                prev = parse_amount(it.get("frmtrm_q_amount"))
+        out[label] = (cur, prev)
+    return out
+
+
+def compute_ltm(corp_code, cache, fy_year, fy_is, candidates):
+    """fy_year 다음 사업연도의 최근 분기·반기 보고서로 LTM 산출. dict | None.
+    후보는 매출 수집이 이미 부른 보고서(candidates)만 사용 → 추가 API 호출 없음.
+    해당 사업연도의 분기·반기 보고서가 아직 없으면(예: 4~5월 사업보고서 직후) None = 화면 N/A."""
+    interim = sorted(((y, r) for y, r in candidates if r in INTERIM_Q and y == fy_year + 1),
+                     key=lambda t: -INTERIM_Q[t[1]])
+    for y, r in interim:
+        items = get_report(corp_code, y, r, cache)
+        if not items:
+            continue
+        bs = {label: v["y0"] for label, v in extract_accounts(items, BS_ACCOUNTS, {"BS"}).items()}
+        ytd = extract_ytd(items, r)
+        pt, tx, ni = ytd["법인세차감전손익"], ytd["법인세"], ytd["당기순이익"]
+        ytd["법인세"] = tuple(fix_tax_sign(pt[i], tx[i], ni[i]) for i in (0, 1))
+        is_ = {}
+        for label in IS_ACCOUNTS:
+            fy = fy_is[label]["y0"]
+            cur, prev = ytd[label]
+            is_[label] = fy + cur - prev if None not in (fy, cur, prev) else None
+        if is_["영업외손익"] is None and None not in (is_["영업외수익"], is_["영업외비용"]):
+            is_["영업외손익"] = is_["영업외수익"] - is_["영업외비용"]
+        if all(v is None for v in is_.values()) and all(v is None for v in bs.values()):
+            continue   # 보고서는 있으나 쓸 값이 없음 → 더 이른 분기로
+        return {
+            "label": f"{y % 100:02d}.{INTERIM_Q[r]}Q",   # 예: '26.3Q'
+            "bsns_year": y, "reprt_code": r,
+            "bs": bs, "is": is_,
+        }
+    return None
+
+
+def compute_financial(corp_code, cache, target_year, candidates=()):
+    """연간 사업보고서(11011) 3개년(당기·전기·전전기) BS/IS + 최근 분기 LTM. 공유 캐시 재사용. dict | None."""
     for y in (target_year, target_year - 1):
         items = get_report(corp_code, y, "11011", cache)
         if not items:
             continue
         bs = extract_accounts(items, BS_ACCOUNTS, {"BS"})
         is_ = extract_accounts(items, IS_ACCOUNTS, {"IS", "CIS"})
-        is_ = compute_nonop_net(is_)
         if is_["영업이익"]["y0"] is not None or is_["영업이익"]["y1"] is not None:
+            fill_y2_from_prior_report(corp_code, cache, y, bs, is_)
+            for k in ("y0", "y1", "y2"):
+                is_["법인세"][k] = fix_tax_sign(is_["법인세차감전손익"][k], is_["법인세"][k],
+                                                is_["당기순이익"][k])
+            is_ = compute_nonop_net(is_)
             y0_date, y1_date = extract_period_dates(items)
             return {
                 "report_year": y, "bs": bs, "is": is_,
                 "y0_date": y0_date, "y1_date": y1_date,
+                "ltm": compute_ltm(corp_code, cache, y, is_, candidates),
             }
     return None
 
@@ -528,10 +656,12 @@ def write_financial_json(now_kst, records, universe_size, target_year):
             "is": fin["is"],
             "y0_date": fin["y0_date"],
             "y1_date": fin["y1_date"],
+            "ltm": fin.get("ltm"),   # 최근 분기 LTM (없으면 null → 화면 N/A)
         })
     out = {
         "generated_at": now_kst.isoformat(),
-        "source": "DART OpenAPI fnlttSinglAcntAll (사업보고서, 통합)",
+        "source": "DART OpenAPI fnlttSinglAcntAll (사업보고서 3개년 + 최근 분기·반기보고서 LTM, 통합)",
+        "schema": 2,   # 2: 계정별 y2(전전기) + 회사별 ltm 추가 (y0·y1 은 그대로 — 구버전 화면 호환)
         "target_year": target_year,
         "count": len(companies),
         "universe_size": universe_size,
@@ -596,7 +726,7 @@ def main():
             return cc, "SKIP"
         cache = {}
         rev = compute_revenue(cc, cache, candidates)
-        fin = compute_financial(cc, cache, target_year)
+        fin = compute_financial(cc, cache, target_year, candidates)
         time.sleep(SLEEP_SEC)
         if _QUOTA_HIT.is_set():
             # 처리 중 한도 도달 → 통째로 다음 실행에서 재시도 (pending 유지)
