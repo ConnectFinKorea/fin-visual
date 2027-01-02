@@ -3264,60 +3264,6 @@ function renderMezzanine(kind) {
   $main.innerHTML = html;
 }
 
-function chartSVG(points, color) {
-  const w = 100, h = 100;
-  const min = Math.min(...points), max = Math.max(...points);
-  const range = max - min || 1;
-  const pts = points.map((v, i) => {
-    const x = (i / (points.length - 1)) * w;
-    const y = h - ((v - min) / range) * (h - 10) - 5;
-    return `${x.toFixed(1)},${y.toFixed(1)}`;
-  }).join(" ");
-  return `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none">
-    <polyline points="${pts}" fill="none" stroke="${color}" stroke-width="1.5"/>
-    <polyline points="0,${h} ${pts} ${w},${h}" fill="${color}" fill-opacity="0.1" stroke="none"/>
-  </svg>`;
-}
-
-function renderMacro(kind) {
-  const cfg = {
-    prime:     { title: "Prime Rate (기준금리)",   unit: "%", colors: ["#2C7BE5", "#E53935", "#38A169", "#F59E0B"] },
-    bond:      { title: "10Y Government Bond",     unit: "%", colors: ["#1E88E5", "#C53030", "#2E9E5C", "#D97706"] },
-    inflation: { title: "Inflation (CPI YoY)",     unit: "%", colors: ["#3B82F6", "#EF4444", "#10B981", "#F59E0B"] },
-    unemp:     { title: "Unemployment Rate",       unit: "%", colors: ["#2C7BE5", "#E53935", "#38A169", "#F59E0B"] },
-  };
-  const seedSet = {
-    prime:     { Korea:[3.5,3.5,3.5,3.25,3.0,3.0], US:[5.5,5.5,5.25,5.0,4.75,4.5], Japan:[0.5,0.5,0.5,0.5,0.5,0.5], China:[3.45,3.45,3.45,3.45,3.35,3.35] },
-    bond:      { Korea:[3.4,3.5,3.6,3.5,3.45,3.4], US:[4.3,4.4,4.5,4.6,4.5,4.4], Japan:[1.0,1.05,1.1,1.15,1.2,1.18], China:[2.4,2.42,2.45,2.4,2.38,2.35] },
-    inflation: { Korea:[2.4,2.5,2.3,2.2,2.1,2.0], US:[3.1,3.0,2.9,2.8,2.7,2.6], Japan:[2.2,2.0,1.9,1.8,1.8,1.7], China:[0.5,0.4,0.3,0.5,0.6,0.7] },
-    unemp:     { Korea:[3.0,3.1,3.2,3.0,2.9,2.8], US:[3.7,3.8,3.9,4.0,4.0,4.1], Japan:[2.5,2.5,2.6,2.5,2.5,2.4], China:[5.0,5.1,5.2,5.1,5.0,4.9] },
-  };
-  const C = cfg[kind];
-  const series = seedSet[kind];
-  const countries = [
-    { code:"Korea",  flag:"🇰🇷", name:"South Korea" },
-    { code:"US",     flag:"🇺🇸", name:"United States" },
-    { code:"Japan",  flag:"🇯🇵", name:"Japan" },
-    { code:"China",  flag:"🇨🇳", name:"China" },
-  ];
-  let html = `<div class="page-title">${C.title} <span class="crumb">/ Macro Eco</span></div>`;
-  countries.forEach((c, i) => {
-    const data = series[c.code];
-    const last = data[data.length-1];
-    const prev = data[data.length-2];
-    const chg = (last - prev).toFixed(2);
-    html += `<div class="country-card">
-      <h3>${c.flag} ${c.name}</h3>
-      <div class="sub">최근 6개월 추이</div>
-      <div class="chart-box">${chartSVG(data, C.colors[i])}</div>
-      <div class="macro-stat"><span class="lbl">현재</span><span class="val">${last}${C.unit}</span></div>
-      <div class="macro-stat"><span class="lbl">전월 대비</span><span class="val">${chg >= 0 ? "+" : ""}${chg}${C.unit}</span></div>
-      <div class="macro-stat"><span class="lbl">최근 6개월 평균</span><span class="val">${(data.reduce((a,b)=>a+b,0)/data.length).toFixed(2)}${C.unit}</span></div>
-    </div>`;
-  });
-  $main.innerHTML = html;
-}
-
 // ============== Macro Eco — 인터랙티브 멀티라인 차트 (Prime Rate) ==============
 const MACRO_COUNTRIES = [
   { code: "Korea", name: "South Korea",   flag: "🇰🇷", color: "#1B65B6" },
@@ -3729,6 +3675,161 @@ function attachPanelHover(wrap, g) {
     tip.style.left = Math.max(2, left) + "px"; tip.style.top = Math.max(2, top) + "px";
   }
   function leave() { guide.style.display = "none"; dotB.style.display = "none"; dotP.style.display = "none"; tip.hidden = true; }
+  cap.addEventListener("mousemove", move); cap.addEventListener("mouseleave", leave);
+  cap.addEventListener("touchstart", move, { passive: true }); cap.addEventListener("touchmove", move, { passive: true });
+}
+
+// ============== Macro Eco — 실업률: 국가별 패널 (2x2, 월, 계절조정, 중국 제외) ==============
+const UNEMP_COUNTRIES = ["Korea", "US", "Japan"];
+
+async function renderMacroUnemp() {
+  const pid = "macro-unemp", title = MACRO_TITLES.unemp;
+  $main.innerHTML = `<div class="page-title">${title} <span class="crumb">/ Macro Eco</span></div><div class="macro-loading">데이터 로딩 중...</div>`;
+  try { if (!macroData) macroData = await fetchMacro(); }
+  catch (err) {
+    if (currentPage !== pid) return;
+    $main.innerHTML = `<div class="page-title">${title} <span class="crumb">/ Macro Eco</span></div>
+      <div class="macro-error">데이터를 불러올 수 없습니다: ${err.message}
+        <div class="macro-error-sub">Railway 'Macro Eco/Daily' 서비스 실행 후 data-snapshot 브랜치에 macro.json 이 있어야 합니다.</div></div>`;
+    return;
+  }
+  if (currentPage !== pid) return;
+  if (!macroData.unemp) {
+    $main.innerHTML = `<div class="page-title">${title} <span class="crumb">/ Macro Eco</span></div><div class="macro-error">아직 준비되지 않은 지표입니다 (unemp).</div>`;
+    return;
+  }
+  paintMacroUnemp(title);
+}
+
+// 국가별 최신 관측월·값 (발표 시차로 나라마다 다름)
+function unempLatest(code) {
+  const block = macroData.unemp, arr = block.series[code] || [];
+  for (let i = arr.length - 1; i >= 0; i--) {
+    if (arr[i] != null) return { label: block.labels[i], value: arr[i] };
+  }
+  return null;
+}
+
+function paintMacroUnemp(title) {
+  const block = macroData.unemp;
+  const asof = macroData.generated_at || "-";
+  const periodOpts = MACRO_PERIODS.map(y => `<option value="${y}"${y === macroState.years ? " selected" : ""}>${y}년</option>`).join("");
+  const panels = UNEMP_COUNTRIES.map(code => {
+    const c = MACRO_COUNTRIES.find(x => x.code === code);
+    const last = unempLatest(code);
+    const lastTxt = last ? `<b>${last.value.toFixed(1)}${block.unit || "%"}</b> <span class="mpl-date">(${last.label.replace("-", ".")})</span>` : "-";
+    return `<div class="macro-panel">
+      <div class="macro-panel-head">
+        <span>${c.flag} ${c.name}</span>
+        <span class="macro-panel-legend">
+          <span class="mpl"><i class="mpl-solid" style="--c:${c.color}"></i>실업률 ${lastTxt}</span>
+        </span>
+      </div>
+      <div class="macro-chart-wrap macro-panel-wrap" id="macro-un-${code}"></div>
+    </div>`;
+  }).join("");
+  $main.innerHTML = `
+    <div class="macro-head">
+      <div class="macro-head-l">
+        <div class="page-title">${title} <span class="crumb">/ Macro Eco</span></div>
+        <div class="macro-asof">기준일 : ${asof}</div>
+      </div>
+      <div class="macro-filters"><select id="macro-period" class="macro-select">${periodOpts}</select></div>
+    </div>
+    <div class="macro-grid2">${panels}</div>
+    <div class="macro-source">source: ${block.source || "-"}</div>`;
+  drawUnempPanels();
+  document.getElementById("macro-period").addEventListener("change", (e) => { macroState.years = parseInt(e.target.value, 10); drawUnempPanels(); });
+}
+
+function drawUnempPanels() {
+  UNEMP_COUNTRIES.forEach(code => drawUnempPanel(code, "macro-un-" + code));
+}
+
+// 한 국가 패널: 실업률 단일 실선(국가색)
+function drawUnempPanel(country, wrapId) {
+  const meta = MACRO_COUNTRIES.find(c => c.code === country) || { color: "#1B65B6", name: country };
+  const block = macroData.unemp;
+  const unit = block.unit || "%";
+  const all = block.labels || [];
+  const n = Math.min(all.length, macroState.years * 12);
+  const off = all.length - n;
+  const labels = all.slice(off);
+  const arr = (block.series[country] || []).slice(off);
+
+  let lo = Infinity, hi = -Infinity;
+  arr.forEach(v => { if (v != null) { if (v < lo) lo = v; if (v > hi) hi = v; } });
+  if (!isFinite(lo)) { lo = 0; hi = 1; }
+  if (lo === hi) { lo -= 0.3; hi += 0.3; }
+  // 눈금: 0.1·0.2·0.5·1·2·5 단위로 딱 떨어지게 (범위가 좁은 지표라 균등분할하면 라벨이 들쭉날쭉)
+  const pad = (hi - lo) * 0.08;
+  const rawStep = (hi - lo + 2 * pad) / 4;
+  const tStep = [0.1, 0.2, 0.5, 1, 2, 5, 10].find(s => s >= rawStep) || 10;
+  lo = Math.floor((lo - pad) / tStep) * tStep;
+  hi = Math.ceil((hi + pad) / tStep) * tStep;
+  const tDec = tStep < 1 ? 1 : 0;
+
+  const VBW = 460, VBH = 230, M = { t: 10, r: 12, b: 22, l: 34 };
+  const pw = VBW - M.l - M.r, ph = VBH - M.t - M.b;
+  const X = i => M.l + (n <= 1 ? pw / 2 : (i / (n - 1)) * pw);
+  const Y = v => M.t + (1 - (v - lo) / (hi - lo)) * ph;
+
+  let grid = "", yl = "";
+  const nTicks = Math.round((hi - lo) / tStep);
+  for (let k = 0; k <= nTicks; k++) {
+    const val = lo + tStep * k, yy = Y(val);
+    grid += `<line x1="${M.l}" y1="${yy.toFixed(1)}" x2="${VBW - M.r}" y2="${yy.toFixed(1)}" class="macro-grid"/>`;
+    yl += `<text x="${M.l - 5}" y="${(yy + 3).toFixed(1)}" class="macro-yl">${val.toFixed(tDec)}</text>`;
+  }
+  let xl = ""; const step = Math.max(1, Math.ceil(n / 5));
+  for (let i = 0; i < n; i += step) {
+    xl += `<text x="${X(i).toFixed(1)}" y="${VBH - 8}" class="macro-xl">${labels[i].replace("-", ".")}</text>`;
+  }
+
+  let d = "", pen = false;
+  arr.forEach((v, i) => { if (v == null) { pen = false; return; } d += `${pen ? "L" : "M"}${X(i).toFixed(1)} ${Y(v).toFixed(1)} `; pen = true; });
+  const path = d ? `<path d="${d.trim()}" fill="none" stroke="${meta.color}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>` : "";
+
+  const svg = `<svg class="macro-svg" viewBox="0 0 ${VBW} ${VBH}">
+    ${grid}${yl}${xl}
+    <line class="macro-guide pg-guide" x1="0" y1="${M.t}" x2="0" y2="${M.t + ph}" style="display:none"/>
+    <circle class="pg-dot" r="3.3" fill="#fff" stroke="${meta.color}" stroke-width="1.8" style="display:none"/>
+    ${path}
+    <rect class="pg-capture" x="${M.l}" y="${M.t}" width="${pw}" height="${ph}" fill="transparent"/>
+  </svg>`;
+  const wrap = document.getElementById(wrapId);
+  wrap.innerHTML = svg + `<div class="macro-tip" hidden></div>`;
+  attachUnempHover(wrap, { n, labels, arr, X, Y, M, VBW, pw, unit, color: meta.color });
+}
+
+function attachUnempHover(wrap, g) {
+  const svg = wrap.querySelector("svg"), cap = wrap.querySelector(".pg-capture");
+  const guide = wrap.querySelector(".pg-guide"), dot = wrap.querySelector(".pg-dot");
+  const tip = wrap.querySelector(".macro-tip");
+  if (!svg || !cap) return;
+  function leave() { guide.style.display = "none"; dot.style.display = "none"; tip.hidden = true; }
+  function move(evt) {
+    const t = evt.touches ? evt.touches[0] : evt;
+    const rect = svg.getBoundingClientRect();
+    const vbX = ((t.clientX - rect.left) / rect.width) * g.VBW;
+    let idx = Math.round(((vbX - g.M.l) / g.pw) * (g.n - 1)); idx = Math.max(0, Math.min(g.n - 1, idx));
+    const v = g.arr[idx];
+    if (v == null) { leave(); return; }
+    const gx = g.X(idx);
+    guide.setAttribute("x1", gx); guide.setAttribute("x2", gx); guide.style.display = "";
+    dot.setAttribute("cx", gx); dot.setAttribute("cy", g.Y(v)); dot.style.display = "";
+    const prev = idx > 0 ? g.arr[idx - 1] : null;
+    const chg = prev != null ? v - prev : null;
+    let rows = `<div class="macro-tip-row"><i class="mpl-solid" style="--c:${g.color}"></i>실업률<b>${v.toFixed(1)}${g.unit}</b></div>`;
+    if (chg != null) rows += `<div class="macro-tip-row">전월 대비<b>${chg >= 0 ? "+" : ""}${chg.toFixed(1)}%p</b></div>`;
+    tip.innerHTML = `<div class="macro-tip-date">${g.labels[idx].replace("-", ".")}</div>${rows}`;
+    tip.hidden = false;
+    const wr = wrap.getBoundingClientRect();
+    let left = t.clientX - wr.left + 12, top = t.clientY - wr.top + 10;
+    if (left + tip.offsetWidth > wr.width) left = t.clientX - wr.left - tip.offsetWidth - 12;
+    if (top + tip.offsetHeight > wr.height) top = wr.height - tip.offsetHeight - 4;
+    tip.style.left = Math.max(2, left) + "px"; tip.style.top = Math.max(2, top) + "px";
+  }
   cap.addEventListener("mousemove", move); cap.addEventListener("mouseleave", leave);
   cap.addEventListener("touchstart", move, { passive: true }); cap.addEventListener("touchmove", move, { passive: true });
 }
@@ -4436,7 +4537,7 @@ function navigate(pageId, opts = {}) {
     "macro-prime":     () => renderMacroChart("prime"),
     "macro-bond":      () => renderMacroBond(),
     "macro-inflation": () => renderMacroGdpCpi(),
-    "macro-unemp":     () => renderMacro("unemp"),
+    "macro-unemp":     () => renderMacroUnemp(),
     "news-thebell": () => renderNews("thebell"),
     "news-naver":   () => renderNews("naver"),
     "memo-board":   renderMemo,

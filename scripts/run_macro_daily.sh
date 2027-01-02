@@ -1,6 +1,6 @@
 #!/bin/bash
 # Railway 'Macro Eco/Daily' 진입점. 매일 cron 으로 실행.
-# Macro Eco 전 지표(현재 Prime Rate)를 한 번에 수집 → data/macro.json → data-snapshot 브랜치 push.
+# Macro Eco 전 지표(기준금리·10년 국채·GDP/Inflation·실업률)를 한 번에 수집 → data/macro.json → data-snapshot 브랜치 push.
 # (무료 Railway 서비스 5개 한도 때문에 Macro Eco 는 이 단일 서비스로 통합 운영)
 #
 # 필요 환경변수:

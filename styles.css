@@ -1837,6 +1837,8 @@ a.news-row:hover { background: var(--primary-light); }
 .macro-panel-legend .mpl { display: inline-flex; align-items: center; gap: 4px; }
 .mpl-solid { display: inline-block; width: 14px; height: 0; border-top: 3px solid var(--c, #1B65B6); border-radius: 2px; }
 .mpl-dash  { display: inline-block; width: 14px; height: 0; border-top: 2px dashed #7E8AA0; }
+.macro-panel-legend .mpl b { color: var(--text); font-weight: 700; font-variant-numeric: tabular-nums; }
+.mpl-date { color: var(--text-3); }
 .macro-tip-row i.mpl-solid, .macro-tip-row i.mpl-dash { flex: 0 0 auto; }
 @media (max-width: 720px) { .macro-grid2 { grid-template-columns: 1fr; } }
 .macro-loading, .macro-error {

@@ -1,26 +1,32 @@
 """
 Macro Eco 지표 수집 → data/macro.json
 
-구현: Prime Rate(기준금리) + Bond(10년 국채), 4개국(중국 일부), 2015-01~ 월별.
-추후 확장: inflation / unemployment — collect_*() 추가만 하면 됨.
+구현: Prime Rate(기준금리) + Bond(10년 국채) + GDP/Inflation + 실업률, 2015-01~.
 (Macro Eco 섹션 전체를 이 한 스크립트 = Railway 단일 일일 서비스로 운영)
 
-소스 (전부 공식 API, 스크래핑 없음 — 2026-06 라이브 검증):
+소스 (전부 공식 API, 스크래핑 없음 — 2026-06 / 실업률 2027-01 라이브 검증):
   기준금리 미/일/중: BIS CBPOL (stats.bis.org SDMX v2, 월말값, 키 불필요)
   기준금리 한국:     한국은행 ECOS 722Y001/0101000
   10년 국채 미국:    FRED DGS10 (월평균 집계)
   10년 국채 일본:    FRED IRLTLT01JPM156N (월, OECD)
   10년 국채 한국:    한국은행 ECOS 721Y001/5050000 (월)
   (10년 국채 중국은 무료 공식 API 없음 → 제외)
+  실업률(계절조정, 월):
+    한국 한국은행 ECOS 901Y027/I61BC/I28B (원자료 통계청 경제활동인구조사)
+    미국 FRED UNRATE (원자료 BLS)
+    일본 OECD 월간실업률 DF_IALFS_UNE_M (원자료 총무성 노동력조사, 키 불필요, 1개월 늦음)
+    (중국은 자동수집 가능한 공식 경로 없음 → 제외)
 
 환경변수:
   ECOS_API_KEY  (필수) 한국은행 ECOS 인증키
-  FRED_API_KEY  (필수) FRED API 키 (10년 국채 미국·일본)
+  FRED_API_KEY  (필수) FRED API 키 (10년 국채 미국·일본, 미국 CPI·실업률)
 
 출력 data/macro.json:
   { schema, generated_at, generated_at_full,
     prime: { title, unit, source, start, labels[YYYY-MM…], series{Korea,US,Japan,China} },
-    bond:  { title, unit, source, start, labels[YYYY-MM…], series{Korea,US,Japan} } }
+    bond:  { title, unit, source, start, labels[YYYY-MM…], series{Korea,US,Japan} },
+    gdpcpi: { …분기… },
+    unemp: { title, unit, source, start, labels[YYYY-MM…], series{Korea,US,Japan} } }
 """
 
 import csv
@@ -391,6 +397,59 @@ def collect_gdp_inflation():
     }
 
 
+# ===================== 지표: 실업률 (월, 계절조정) =====================
+
+def oecd_unemp_monthly(area):
+    """OECD 월간 실업률(계절조정·15세 이상·전체) → {'YYYY-MM': float}. area = JPN 등."""
+    df = "OECD.SDD.TPS,DSD_LFS@DF_IALFS_UNE_M,1.0"
+    url = (f"https://sdmx.oecd.org/public/rest/data/{df}/{area}.UNE_LF_M.PT_LF_SUB._Z.Y._T.Y_GE15._Z.M"
+           f"?startPeriod={START}&format=csvfilewithlabels")
+    out = {}
+    for d in _oecd_csv(url):
+        t, v = d.get("TIME_PERIOD", ""), d.get("OBS_VALUE", "")
+        if len(t) == 7 and v:
+            try:
+                out[t] = float(v)
+            except ValueError:
+                pass
+    if not out:
+        raise RuntimeError(f"OECD 실업률 {area}: 파싱 0건")
+    return out
+
+
+def collect_unemp():
+    api_key = os.environ.get("ECOS_API_KEY", "").strip()
+    if not api_key:
+        print("ERROR: ECOS_API_KEY 환경변수 미설정 (한국 실업률)")
+        sys.exit(1)
+
+    print("[unemp] 수집 — ECOS(KR 계절조정) + FRED(US UNRATE) + OECD(JP). 중국 제외")
+    src = {
+        # I61BC=실업률, I28B=계절조정 (I28A=원계열). 항목2 생략 시 두 계열이 섞여 나옴
+        "Korea": ecos_monthly("901Y027", "I61BC/I28B", api_key),
+        "US": fred_monthly("UNRATE"),
+        "Japan": oecd_unemp_monthly("JPN"),
+    }
+    latest = max(max(d) for d in src.values())
+    labels = months_range(START, latest)
+    # 연속형 지표 → forward-fill 안 함 (일본처럼 발표가 늦은 달은 null)
+    series = {name: align_series(d, labels, ffill=False) for name, d in src.items()}
+
+    for name, d in src.items():
+        mx = max(d)
+        print(f"  {name:6s}: {len(d):3d}건  최신 {mx} = {d[mx]}")
+    print(f"  타임라인 {labels[0]}~{labels[-1]} ({len(labels)}개월)")
+
+    return {
+        "title": "Unemployment Rate",
+        "unit": "%",
+        "source": "한국은행(ECOS)·통계청, BLS(FRED), OECD(JP) · 계절조정",
+        "start": START,
+        "labels": labels,
+        "series": {k: series[k] for k in ("Korea", "US", "Japan")},   # 중국 제외
+    }
+
+
 # ===================== main =====================
 
 def main():
@@ -402,7 +461,7 @@ def main():
         "prime": collect_prime(),
         "bond": collect_bond(),
         "gdpcpi": collect_gdp_inflation(),
-        # 추후: "unemp": collect_unemp(),
+        "unemp": collect_unemp(),
     }
     os.makedirs(DATA_DIR, exist_ok=True)
     with open(OUT_PATH, "w", encoding="utf-8") as f:
