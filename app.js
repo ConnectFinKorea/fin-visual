@@ -3173,66 +3173,737 @@ function tmDrawHistTable(s) {
       <td class="l">${r.row ? `${tmQ(r.row.p)} (${tmLtmSpan(r.row.p)})` : "-"}</td></tr>`).join("")}</tbody></table></div>`;
 }
 
-function renderValIncome() {
-  let html = `<div class="page-title">Income Approach <span class="crumb">/ Valuation · Equity</span></div>
-    <div class="income-block">
-      <h3>대상 기업: 삼성전자 (예시)</h3>
-      <div class="assumption">
-        <label>매출 성장률 (CAGR)</label>
-        <input type="range" min="-10" max="20" value="5" id="a-growth">
-        <span class="val" id="v-growth">5.0%</span>
-      </div>
-      <div class="assumption">
-        <label>EBITDA 마진</label>
-        <input type="range" min="5" max="40" value="25" id="a-margin">
-        <span class="val" id="v-margin">25%</span>
-      </div>
-      <div class="assumption">
-        <label>WACC (할인율)</label>
-        <input type="range" min="5" max="15" step="0.5" value="9" id="a-wacc">
-        <span class="val" id="v-wacc">9.0%</span>
-      </div>
-      <div class="assumption">
-        <label>영구성장률 (g)</label>
-        <input type="range" min="0" max="5" step="0.5" value="2" id="a-tg">
-        <span class="val" id="v-tg">2.0%</span>
-      </div>
-    </div>
-    <div class="result-card">
-      <div class="label">DCF 추정 기업가치 (Enterprise Value)</div>
-      <div class="value" id="dcf-result">580조원</div>
-      <div class="sub" id="dcf-per-share">주당 적정가치: 70,500원</div>
-    </div>
-    <div style="font-size:10px; color: var(--text-3); text-align:center; margin-top:10px;">
-      ※ 예시 dummy 모델 — 실제 가치산정에는 추가 가정 필요
-    </div>`;
-  $main.innerHTML = html;
-  bindIncomeAssumptions();
+// ============== Income Approach — 약식 DCF (Valuation · Equity · Income) ==============
+// 목적: 비상장사 FCFF DCF로 Enterprise Value·Equity Value를 약식 산출.
+// 흐름: ① 엑셀 템플릿 다운로드(/templates/FinVisual_DCF_Template.xlsx, scripts/build_dcf_template.py로 생성)
+//       ② 작성 파일 업로드 → 브라우저 안에서 읽음(서버 전송 없음) ③ '실행' → 이 화면에서 계산.
+// 입력 구조 (템플릿 'DCF 입력' 시트의 A열 코드와 1:1):
+//   info   name 회사명, industry 업종, date 평가기준일(YYYY-MM-DD), fye 결산월, unit 금액 단위, mid 중간연도 가정
+//   years  [{ y, a }]  a=true 실적 / false 추정
+//   rows   rev 매출액, op 영업이익, ni 당기순이익(지배주주), da 감가상각비(무형자산상각 포함), capex 자본적지출, tax 법인세율
+//   wc     운전자본 세부 계정 [{ k, name, s(+1 자산 / -1 부채), v[] }] → rows.nwc(순운전자본 기말 잔액)로 합산
+//   wacc   할인율(직접 입력), g 영구성장률
+//   bridge cash 현금및현금성자산, sti 단기금융상품, nonop 비영업자산, borrow 차입금, bond 사채, lease 리스부채,
+//          other 기타 부채성 항목, nci 비지배지분
+const DCF_TEMPLATE_URL = "/templates/FinVisual_DCF_Template.xlsx";
+const DCF_UNIT_WON = { "원": 1, "천원": 1e3, "백만원": 1e6, "억원": 1e8 };
+const DCF_SAMPLE = dcfNormalize({
+  source: "예시 데이터", sample: true,
+  info: { name: "A사 (예시)", industry: "전자부품 제조업", date: "2026-12-31", fye: 12, unit: "백만원", mid: true },
+  years: [2024, 2025, 2026, 2027, 2028, 2029, 2030, 2031].map(y => ({ y, a: y <= 2026 })),
+  rows: {
+    rev:   [82000, 90500, 98700, 107600, 116200, 124300, 130500, 135700],
+    op:    [6640, 7780, 8880, 10220, 11620, 12800, 13700, 14250],
+    ni:    [4400, 5330, 6210, 7270, 8390, 9360, 10110, 10580],
+    da:    [2870, 3170, 3450, 3760, 4070, 4350, 4570, 4750],
+    capex: [3900, 4600, 4300, 4840, 4990, 5100, 5090, 5000],
+    tax:   [0.22, 0.22, 0.22, 0.22, 0.22, 0.22, 0.22, 0.22],
+  },
+  wc: [
+    { k: "ar",   name: "매출채권", s: 1,  v: [11480, 12670, 13818, 15064, 16268, 17402, 18270, 18998] },
+    { k: "inv",  name: "재고자산", s: 1,  v: [8200, 9050, 9870, 10760, 11620, 12430, 13050, 13570] },
+    { k: "oca1", name: "선급금",   s: 1,  v: [820, 905, 987, 1076, 1162, 1243, 1305, 1357] },
+    { k: "ap",   name: "매입채무", s: -1, v: [7380, 8145, 8883, 9684, 10458, 11187, 11745, 12213] },
+    { k: "ocl1", name: "선수금",   s: -1, v: [984, 1086, 1184, 1291, 1394, 1492, 1566, 1628] },
+  ],
+  wacc: 0.127, g: 0.01,
+  bridge: { cash: 6500, sti: 2000, nonop: 1500, borrow: 18000, bond: 0, lease: 1200, other: 800, nci: 0 },
+});
+const DCF = { data: null, pending: null, bad: null, ov: { wacc: null, g: null, mid: null }, unit: "tpl", sens: "eq" };
+// pending = 업로드해 검증을 통과한 파일(실행 대기), bad = 마지막 업로드가 오류일 때 그 안내(실행 차단)
+
+// 운전자본 세부 계정 → 순운전자본 기말 잔액 (빈 칸 = 0)
+function dcfNormalize(D) {
+  D.rows.nwc = D.years.map((_, i) => D.wc.reduce((s, w) => s + w.s * (w.v[i] || 0), 0));
+  return D;
 }
 
-function bindIncomeAssumptions() {
-  const ids = ["growth", "margin", "wacc", "tg"];
-  function recompute() {
-    const g = parseFloat(document.getElementById("a-growth").value) / 100;
-    const m = parseFloat(document.getElementById("a-margin").value) / 100;
-    const w = parseFloat(document.getElementById("a-wacc").value) / 100;
-    const t = parseFloat(document.getElementById("a-tg").value) / 100;
-    document.getElementById("v-growth").textContent = (g*100).toFixed(1) + "%";
-    document.getElementById("v-margin").textContent = (m*100).toFixed(0) + "%";
-    document.getElementById("v-wacc").textContent   = (w*100).toFixed(1) + "%";
-    document.getElementById("v-tg").textContent     = (t*100).toFixed(1) + "%";
-    // 단순 더미 모델: EV = (매출×마진×(1+g)) / (WACC - g)
-    const baseRev = 300;  // 조원
-    const ebitda5 = baseRev * Math.pow(1+g, 5) * m;
-    const tv = (ebitda5 * (1+t)) / Math.max(w - t, 0.01);
-    const ev = tv * 0.7 + ebitda5 * 5 * 0.3;
-    document.getElementById("dcf-result").textContent = ev.toFixed(0) + "조원";
-    const perShare = (ev * 10000 / 5970).toFixed(0);
-    document.getElementById("dcf-per-share").textContent =
-      `주당 적정가치: ${Number(perShare).toLocaleString()}원`;
+// ---------- 표시 ----------
+const dcfK = () => DCF_UNIT_WON[DCF.data.info.unit] || 1e6;                       // 입력 단위 → 원
+const dcfEok = () => DCF.unit === "eok" && DCF.data.info.unit !== "억원";
+const dcfU = () => dcfEok() ? "억원" : DCF.data.info.unit;
+const dcfCv = v => dcfEok() ? v * dcfK() / 1e8 : v;
+const dcfAt = v => v == null || !isFinite(v) ? "-" : tmNf(dcfCv(v), dcfEok() ? 1 : 0);
+const dcfA = v => v == null || !isFinite(v) ? `<span class="nmv">-</span>` : `<span class="${v < 0 ? "neg" : ""}">${dcfAt(v)}</span>`;
+const dcfAd = v => v == null || !isFinite(v) ? `<span class="nmv">-</span>` : dcfAt(v);                  // 차감 항목: 음수여도 기본색
+const dcfPct = (v, d = 1) => v == null || !isFinite(v) ? "-" : tmNf(v * 100, d) + "%";
+const dcfX = v => v == null || !isFinite(v) || v <= 0 ? "N/M" : tmNf(v, 1) + "x";
+const dcfDt = s => s ? s.replace(/-/g, ".") : "";
+function dcfWonT(v) {                                                              // 입력 단위 → 억원/조원 (텍스트)
+  if (v == null || !isFinite(v)) return "-";
+  const w = v * dcfK();
+  return Math.abs(w) >= 1e12 ? `${tmNf(w / 1e12, 2)}조원` : `${tmNf(w / 1e8, Math.abs(w) < 1e10 ? 1 : 0)}억원`;
+}
+const dcfWon = v => dcfWonT(v).replace(/(조원|억원)$/, `<span class="u">$1</span>`);
+const dcfYl = y => `${y.y}${y.a ? "A" : "E"}`;
+
+// ---------- 계산 ----------
+function dcfParams() {
+  const D = DCF.data;
+  return { D, wacc: DCF.ov.wacc ?? D.wacc, g: DCF.ov.g ?? D.g, mid: DCF.ov.mid ?? !!D.info.mid };
+}
+
+function dcfCalc(D, wacc, g, mid) {
+  const R = D.rows, fye = D.info.fye || 12;
+  const vd = new Date(D.info.date + "T00:00:00");
+  const yrs = D.years.map((yr, i) => {
+    const rev = R.rev[i], op = R.op[i], da = R.da[i], capex = R.capex[i], nwc = R.nwc[i], t = R.tax[i];
+    const tax = Math.max(op, 0) * t;                                               // 영업손실 연도 법인세 0
+    const noplat = op - tax;
+    const dnwc = i > 0 ? nwc - R.nwc[i - 1] : null;
+    return {
+      ...yr, i, end: new Date(yr.y, fye, 0), start: new Date(yr.y - 1, fye, 0),
+      rev, op, ni: R.ni ? R.ni[i] : null, da, capex, nwc, t, tax, noplat, dnwc, ebitda: op + da,
+      fcf: dnwc == null ? null : noplat + da - capex - dnwc,
+      gr: i > 0 && R.rev[i - 1] ? rev / R.rev[i - 1] - 1 : null, om: rev ? op / rev : null, em: rev ? (op + da) / rev : null,
+    };
+  });
+  let sumPv = 0, last = null, gap = false;
+  const proj = [];
+  for (const y of yrs) {
+    if (y.a) continue;
+    const frac = Math.max(0, Math.min(1, (y.end - Math.max(y.start, vd)) / (y.end - y.start)));
+    y.frac = frac;
+    if (frac <= 0) { y.pre = true; continue; }                                     // 평가기준일 이전 연도
+    if (!last) {
+      y.tEnd = (y.end - vd) / (y.end - y.start);                                   // 첫 연도: 기준일~연도 말
+      gap = vd < y.start;
+    } else y.tEnd = last.tEnd + 1;
+    y.tDisc = mid ? y.tEnd - frac / 2 : y.tEnd;
+    y.df = 1 / Math.pow(1 + wacc, y.tDisc);
+    y.fcfUse = y.fcf * frac;
+    y.pv = y.fcfUse * y.df;
+    sumPv += y.pv;
+    proj.push(y);
+    last = y;
   }
-  ids.forEach(k => document.getElementById("a-"+k).addEventListener("input", recompute));
-  recompute();
+  const B = D.bridge;
+  const add = B.cash + B.sti + B.nonop;
+  const debt = B.borrow + B.bond + B.lease + B.other;
+  const out = { yrs, proj, last, gap, sumPv, add, debt, wacc, g, mid, tv: null, pvTv: null, ev: null, eq: null };
+  if (!last) { out.err = "평가기준일 이후 추정 연도가 없음"; return out; }
+  if (wacc <= g) { out.err = "영구성장률이 WACC 이상 — 영구가치 산출 불가"; return out; }
+  out.fcfN1 = last.fcf * (1 + g);
+  out.tv = out.fcfN1 / (wacc - g);
+  out.tTv = mid ? last.tEnd - 0.5 : last.tEnd;                                     // 최종연도 현금흐름과 같은 시점
+  out.dfTv = 1 / Math.pow(1 + wacc, out.tTv);
+  out.pvTv = out.tv * out.dfTv;
+  out.ev = sumPv + out.pvTv;
+  out.eq = out.ev + add - debt - B.nci;
+  return out;
+}
+
+// ---------- 엑셀 읽기 (브라우저 안에서만, 외부 라이브러리 없음) ----------
+async function dcfUnzip(buf) {
+  const dv = new DataView(buf), u8 = new Uint8Array(buf), td = new TextDecoder();
+  let eocd = -1;
+  for (let i = buf.byteLength - 22; i >= Math.max(0, buf.byteLength - 65557); i--) {
+    if (dv.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+  }
+  if (eocd < 0) throw new Error("엑셀(.xlsx) 파일이 아닙니다.");
+  const files = {};
+  let p = dv.getUint32(eocd + 16, true);
+  for (let k = 0, n = dv.getUint16(eocd + 10, true); k < n; k++) {
+    if (dv.getUint32(p, true) !== 0x02014b50) throw new Error("파일 구조를 읽을 수 없습니다.");
+    const nlen = dv.getUint16(p + 28, true), elen = dv.getUint16(p + 30, true), clen = dv.getUint16(p + 32, true);
+    files[td.decode(u8.subarray(p + 46, p + 46 + nlen))] =
+      { method: dv.getUint16(p + 10, true), size: dv.getUint32(p + 20, true), off: dv.getUint32(p + 42, true) };
+    p += 46 + nlen + elen + clen;
+  }
+  return async name => {
+    const f = files[name];
+    if (!f) return null;
+    const s = f.off + 30 + dv.getUint16(f.off + 26, true) + dv.getUint16(f.off + 28, true);
+    const data = u8.subarray(s, s + f.size);
+    if (f.method === 0) return td.decode(data);
+    if (f.method !== 8) throw new Error("지원하지 않는 압축 방식입니다.");
+    const out = await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).arrayBuffer();
+    return td.decode(out);
+  };
+}
+
+// 'DCF 입력' 시트(없으면 첫 시트)의 셀 값 → { 행번호: { 열문자: 값 } } (수식 셀은 저장된 계산값)
+async function dcfReadXlsx(file) {
+  const read = await dcfUnzip(await file.arrayBuffer());
+  const xml = s => new DOMParser().parseFromString(s, "application/xml");
+  const wbTxt = await read("xl/workbook.xml"), relTxt = await read("xl/_rels/workbook.xml.rels");
+  if (!wbTxt || !relTxt) throw new Error("엑셀(.xlsx) 파일이 아닙니다.");
+  const sheets = [...xml(wbTxt).getElementsByTagName("sheet")];
+  const sh = sheets.find(s => s.getAttribute("name") === "DCF 입력") || sheets[0];
+  const rel = [...xml(relTxt).getElementsByTagName("Relationship")].find(r => r.getAttribute("Id") === sh.getAttribute("r:id"));
+  const tgt = rel.getAttribute("Target");
+  const ssTxt = await read("xl/sharedStrings.xml");
+  const txt = el => [...el.getElementsByTagName("t")].filter(t => t.parentNode.nodeName !== "rPh").map(t => t.textContent).join("");
+  const ss = ssTxt ? [...xml(ssTxt).getElementsByTagName("si")].map(txt) : [];
+  const doc = xml(await read(tgt.startsWith("/") ? tgt.slice(1) : "xl/" + tgt.replace(/^\.\//, "")));
+  const rows = {};
+  for (const c of doc.getElementsByTagName("c")) {
+    const m = /^([A-Z]+)(\d+)$/.exec(c.getAttribute("r") || "");
+    if (!m) continue;
+    const t = c.getAttribute("t"), v = c.getElementsByTagName("v")[0];
+    let val = null;
+    if (t === "s") val = v ? ss[+v.textContent] : null;
+    else if (t === "inlineStr") val = txt(c);
+    else if (t === "str") val = v ? v.textContent : null;
+    else if (t === "b") val = v ? v.textContent === "1" : null;
+    else if (t !== "e") val = v ? Number(v.textContent) : null;
+    (rows[m[2]] = rows[m[2]] || {})[m[1]] = val;
+  }
+  return rows;
+}
+
+// 셀 값 → DCF 입력 구조. A열 코드로 행을 찾으므로 행 순서·추가 행(oca3, ocl3 …)에 영향받지 않음.
+function dcfFromRows(rows, fileName) {
+  const errs = [], K = {};
+  for (const cells of Object.values(rows)) {
+    const k = typeof cells.A === "string" ? cells.A.trim() : "";
+    if (k && !K[k]) K[k] = cells;
+  }
+  if (!K.year || !K.type) return { errs: ["FinVisual DCF 템플릿이 아닙니다 (A열 코드 year·type 없음). 사이트에서 받은 템플릿을 사용하세요."] };
+  const num = x => {
+    if (x == null || x === "") return null;
+    const n = typeof x === "number" ? x : Number(String(x).replace(/[,\s]/g, ""));
+    return isFinite(n) ? n : NaN;
+  };
+  const rate = x => { const n = num(x); return n == null || isNaN(n) ? n : Math.abs(n) >= 1 ? n / 100 : n; };  // 12.7 → 12.7%
+  const info1 = k => K[k] ? K[k].C : null;
+  const colIdx = c => [...c].reduce((s, ch) => s * 26 + ch.charCodeAt(0) - 64, 0);
+
+  // 기본 정보
+  const name = String(info1("name") ?? "").trim() || fileName.replace(/\.xlsx$/i, "");
+  let date = info1("date");
+  if (typeof date === "number") date = new Date(Date.UTC(1899, 11, 30) + Math.round(date) * 864e5).toISOString().slice(0, 10);
+  else if (typeof date === "string") {
+    const m = /^(\d{4})[-./](\d{1,2})[-./](\d{1,2})/.exec(date.trim());
+    date = m ? `${m[1]}-${m[2].padStart(2, "0")}-${m[3].padStart(2, "0")}` : null;
+  } else date = null;
+  if (!date) errs.push("평가기준일을 날짜(예: 2026-12-31)로 입력하세요.");
+  const fye = num(info1("fye")) ?? 12;
+  if (!(fye >= 1 && fye <= 12)) errs.push("결산월은 1~12 사이 숫자로 입력하세요.");
+  const unit = String(info1("unit") ?? "").trim();
+  if (!DCF_UNIT_WON[unit]) errs.push("금액 단위는 원·천원·백만원·억원 중 하나로 입력하세요.");
+  const midRaw = String(info1("mid") ?? "Y").trim().toUpperCase();
+  const wacc = rate(info1("wacc")), g = rate(info1("g"));
+  if (wacc == null || isNaN(wacc) || !(wacc > 0 && wacc < 0.5)) errs.push("WACC를 0~50% 사이 비율로 입력하세요.");
+  if (g == null || isNaN(g) || !(g > -0.05 && g < 0.1)) errs.push("영구성장률을 -5~10% 사이 비율로 입력하세요.");
+
+  // 연도 열: year 행에 숫자, type 행에 A/E가 있는 열만 사용
+  const cols = Object.keys(K.year).filter(c => c !== "A" && c !== "B" && num(K.year[c]) > 1900)
+    .sort((a, b) => colIdx(a) - colIdx(b));
+  const years = [];
+  let typeErr = false;
+  for (const c of cols) {
+    const ty = String(K.type[c] ?? "").trim().toUpperCase();
+    if (ty !== "A" && ty !== "E") { errs.push(`${K.year[c]}년 열의 구분을 A(실적) 또는 E(추정)로 입력하세요.`); typeErr = true; continue; }
+    years.push({ y: num(K.year[c]), a: ty === "A", c });
+  }
+  if (!years.some(y => y.a)) errs.push("실적(A) 연도가 최소 1개 필요합니다 (첫 추정연도 순운전자본 증가 계산용).");
+  if (!years.some(y => !y.a)) errs.push("추정(E) 연도가 최소 1개 필요합니다.");
+  if (!typeErr) years.forEach((y, i) => {
+    if (i && y.y !== years[i - 1].y + 1) errs.push(`연도가 연속되지 않습니다 (${years[i - 1].y} → ${y.y}).`);
+    if (i && y.a && !years[i - 1].a) errs.push(`실적(A) 연도는 추정(E) 연도보다 앞에 있어야 합니다 (${y.y}).`);
+  });
+
+  const LB = { rev: "매출액", op: "영업이익", ni: "당기순이익", da: "감가상각비", capex: "자본적지출", tax: "법인세율" };
+  const series = (k, req, isRate) => years.map(y => {
+    const raw = K[k] ? K[k][y.c] : null, v = isRate ? rate(raw) : num(raw);
+    if (v == null) { if (req) errs.push(`${y.y}년 ${LB[k]} 값이 비어 있습니다.`); return req ? 0 : null; }
+    if (isNaN(v)) { errs.push(`${y.y}년 ${LB[k] || k} 값이 숫자가 아닙니다.`); return 0; }
+    return v;
+  });
+  const rowsOut = {
+    rev: series("rev", true), op: series("op", true), ni: series("ni", false), da: series("da", true),
+    capex: series("capex", true).map(Math.abs), tax: series("tax", true, true),
+  };
+  rowsOut.tax.forEach((t, i) => { if (!(t >= 0 && t < 0.6)) errs.push(`${years[i].y}년 법인세율을 0~60% 사이 비율로 입력하세요.`); });
+
+  // 운전자본: 기본 4계정 + 기타 운전자산(oca*)·부채(ocl*) — 계정명은 B열
+  const wc = [];
+  const base = { ar: ["매출채권", 1], inv: ["재고자산", 1], ap: ["매입채무", -1] };
+  for (const [k, cells] of Object.entries(K)) {
+    const other = /^oca\d+$/.test(k) ? 1 : /^ocl\d+$/.test(k) ? -1 : 0;
+    if (!base[k] && !other) continue;
+    const v = years.map(y => { const n = num(cells[y.c]); if (Number.isNaN(n)) { errs.push(`${y.y}년 운전자본(${k}) 값이 숫자가 아닙니다.`); return 0; } return n || 0; });
+    if (other && v.every(x => !x)) continue;                                         // 비어 있는 기타 행 생략
+    wc.push({ k, name: base[k] ? base[k][0] : String(cells.B ?? k).trim(), s: base[k] ? base[k][1] : other, v });
+  }
+  const order = k => ({ ar: 0, inv: 1, ap: 50 })[k] ?? (k.startsWith("oca") ? 10 + parseInt(k.slice(3)) : 60 + parseInt(k.slice(3)));
+  wc.sort((a, b) => order(a.k) - order(b.k));
+
+  const bk = ["cash", "sti", "nonop", "borrow", "bond", "lease", "other", "nci"];
+  const bridge = {};
+  for (const k of bk) {
+    const n = num(info1(k));
+    if (Number.isNaN(n)) errs.push(`순차입금 항목(${k}) 값이 숫자가 아닙니다.`);
+    bridge[k] = n || 0;
+  }
+  if (errs.length) return { errs };
+  return {
+    errs: [], D: dcfNormalize({
+      source: fileName, sample: false,
+      info: { name, industry: String(info1("industry") ?? "").trim(), date, fye, unit, mid: midRaw !== "N" },
+      years: years.map(({ y, a }) => ({ y, a })), rows: rowsOut, wc, wacc, g, bridge,
+    }),
+  };
+}
+
+// ---------- 화면 ----------
+function renderValIncome() {
+  $main.innerHTML = `<div class="tmx dcf">
+    <div class="tm-titlebar">
+      <div class="page-title">Income Approach <span class="crumb">/ Valuation · Equity</span></div>
+      <div class="tm-meta">비상장사 약식 DCF · FCFF 할인</div>
+    </div>
+    <div class="card dcf-io" id="dcf-io">
+      <div class="io-steps">
+        <div class="io-step"><span class="n">1</span><div><b>엑셀 템플릿 다운로드</b><span>추정 손익·투자·운전자본, 할인율, 순차입금 입력</span></div>
+          <a class="btn-io" id="dcf-dl" href="${DCF_TEMPLATE_URL}" download>템플릿 받기</a></div>
+        <div class="io-step"><span class="n">2</span><div><b>작성한 파일 업로드</b><span id="dcf-fname">.xlsx 파일을 이 영역에 끌어다 놓거나 선택</span></div>
+          <label class="btn-io">파일 선택<input type="file" id="dcf-file" accept=".xlsx" hidden></label></div>
+        <div class="io-step"><span class="n">3</span><div><b>결과 확인</b><span>업로드한 파일로 DCF 계산</span></div>
+          <button class="btn-io primary" id="dcf-run">실행</button></div>
+      </div>
+      <div class="io-note" id="dcf-msg">업로드한 파일은 브라우저 안에서만 계산되며 서버로 전송·저장되지 않습니다.</div>
+    </div>
+    <div id="dcf-main"></div>
+    <div class="tm-footnote">
+      <b>FCFF</b> = 영업이익 × (1 - 법인세율) + 감가상각비 - 자본적지출 - 순운전자본 증가 (영업손실 연도 법인세 0) ·
+      <b>순운전자본</b> = 매출채권 + 재고자산 + 기타 운전자산 - 매입채무 - 기타 운전부채 (기말 잔액) ·
+      <b>할인</b> = 평가기준일부터 각 연도 말까지 기간(중간연도 가정 시 연도 중간)을 WACC로 할인, 첫 추정연도가 평가기준일을 걸치면 기준일 이후 비율만 반영 ·
+      <b>영구가치</b> = 최종연도 FCFF × (1 + g) ÷ (WACC - g), 최종연도 현금흐름과 같은 시점으로 할인 ·
+      <b>Equity Value</b> = Enterprise Value + 현금성자산 + 비영업자산 - 차입금·부채성 항목 - 비지배지분 ·
+      <b>EV/EBITDA (E)·PER (E)</b> = 평가기준일 이후 첫 추정연도 EBITDA·당기순이익(지배주주) 기준 ·
+      <b>약식 모형</b> = 이월결손금 등 세무 효과, 영업외손익은 반영하지 않음
+    </div>
+  </div>`;
+  tmEnsureTips();
+  dcfBindIo();
+  if (DCF.data) dcfRenderAll();
+  else dcfEmpty();
+  if (DCF.pending) document.getElementById("dcf-fname").textContent = DCF.pending.source;
+}
+
+function dcfEmpty() {
+  const $m = document.getElementById("dcf-main");
+  if ($m) $m.innerHTML = `<div class="card dcf-empty">
+    <div class="e-t">결과가 아직 없습니다</div>
+    <div class="e-d">템플릿을 작성해 업로드한 뒤 <b>실행</b>을 누르면 Enterprise Value·Equity Value와 FCFF 추정, 민감도가 표시됩니다.
+      파일 없이 <b>실행</b>하면 예시 데이터로 계산합니다.</div>
+  </div>`;
+}
+
+function dcfMsg(html, kind) {
+  const m = document.getElementById("dcf-msg");
+  if (!m) return;
+  m.innerHTML = html;
+  m.className = "io-note" + (kind ? " " + kind : "");
+}
+
+async function dcfLoadFile(file) {
+  if (!file) return;
+  DCF.pending = null;
+  DCF.bad = null;
+  document.getElementById("dcf-fname").textContent = file.name;
+  const fail = html => { DCF.bad = html; dcfMsg(html, "err"); };
+  if (!/\.xlsx$/i.test(file.name)) { fail(`<b>${escapeHtml(file.name)}</b> — .xlsx 파일만 읽을 수 있습니다.`); return; }
+  dcfMsg(`<b>${escapeHtml(file.name)}</b> 읽는 중…`, "info");
+  try {
+    const r = dcfFromRows(await dcfReadXlsx(file), file.name);
+    if (r.errs.length) {
+      const list = r.errs.slice(0, 8).map(e => `<li>${escapeHtml(e)}</li>`).join("");
+      fail(`<b>${escapeHtml(file.name)}</b> — 입력을 확인해 주세요 (${r.errs.length}건)<ul>${list}</ul>`);
+      return;
+    }
+    DCF.pending = r.D;
+    const A = r.D.years.filter(y => y.a).length, E = r.D.years.length - A;
+    dcfMsg(`<b>${escapeHtml(file.name)}</b> 확인 완료 — ${escapeHtml(r.D.info.name)} · 실적 ${A}개년 · 추정 ${E}개년. <b>실행</b>을 누르세요.`, "info");
+  } catch (e) {
+    fail(`<b>${escapeHtml(file.name)}</b> — 파일을 읽지 못했습니다: ${escapeHtml(e.message)}`);
+  }
+}
+
+function dcfBindIo() {
+  const io = document.getElementById("dcf-io");
+  document.getElementById("dcf-file").addEventListener("change", e => { dcfLoadFile(e.target.files[0]); e.target.value = ""; });
+  document.getElementById("dcf-run").addEventListener("click", () => {
+    if (DCF.bad) { dcfMsg(`<b>실행할 수 없습니다.</b> 오류를 고친 파일을 다시 올려 주세요.<br>${DCF.bad}`, "err"); return; }
+    const D = DCF.pending || DCF_SAMPLE;
+    DCF.data = D;
+    DCF.ov = { wacc: null, g: null, mid: null };
+    dcfRenderAll();
+    dcfMsg(D.sample ? "업로드한 파일이 없어 <b>예시 데이터</b>로 실행했습니다."
+                    : `<b>${escapeHtml(D.source)}</b> 로 실행했습니다. 파일은 서버로 전송되지 않았습니다.`, "info");
+    document.getElementById("dcf-main").scrollIntoView({ behavior: "smooth", block: "start" });
+  });
+  io.addEventListener("dragover", e => { e.preventDefault(); io.classList.add("drag"); });
+  io.addEventListener("dragleave", () => io.classList.remove("drag"));
+  io.addEventListener("drop", e => { e.preventDefault(); io.classList.remove("drag"); dcfLoadFile(e.dataTransfer.files[0]); });
+}
+
+function dcfRenderAll() {
+  const $m = document.getElementById("dcf-main");
+  if (!$m) return;
+  const p = dcfParams();
+  $m.innerHTML = dcfHead(p.D) + dcfCtrl(p) + `<div id="dcf-out"></div>`;
+  dcfBindCtrl();
+  dcfRenderOut();
+}
+
+function dcfHead(D) {
+  const A = D.years.filter(y => y.a), E = D.years.filter(y => !y.a);
+  const span = arr => !arr.length ? "-" : arr.length > 1 ? `${arr[0].y}~${arr[arr.length - 1].y}` : `${arr[0].y}`;
+  return `<div class="card tm-cohead">
+    <div>
+      <div class="tm-coname">${escapeHtml(D.info.name)}</div>
+      <div class="tm-cotags"><span class="tm-tag ${D.sample ? "gray" : ""}">${escapeHtml(D.source)}</span>${escapeHtml(D.info.industry || "")}</div>
+    </div>
+    <div class="tm-quote">
+      <div class="tm-q"><div class="lbl">평가기준일</div><div class="val">${dcfDt(D.info.date)}</div></div>
+      <div class="tm-q"><div class="lbl">실적 · 추정 기간</div><div class="val">${span(A)} · ${span(E)}<span class="u">(추정 ${E.length}년)</span></div></div>
+      <div class="tm-q"><div class="lbl">입력 단위</div><div class="val">${escapeHtml(D.info.unit)}</div></div>
+    </div>
+  </div>`;
+}
+
+function dcfCtrl(p) {
+  const D = p.D, seg = (id, opts, cur) => `<div class="seg" id="${id}">${opts.map(([v, l]) =>
+    `<button data-v="${v}" class="${v === cur ? "on" : ""}">${l}</button>`).join("")}</div>`;
+  const pin = (id, v, tpl, chg) => `<span class="pin-wrap"><input type="number" class="pin" id="${id}" step="0.1" value="${tmNf(v * 100, 2).replace(/,/g, "")}"><span class="pct">%</span></span>
+      <span class="cb ${chg ? "chg" : ""}" id="${id}b">템플릿 ${dcfPct(tpl, 2)}</span>`;
+  return `<div class="card dcf-ctrl">
+    <div class="ctl"><span class="cl">WACC</span>${pin("dcf-w", p.wacc, D.wacc, DCF.ov.wacc != null)}</div>
+    <div class="ctl"><span class="cl">영구성장률</span>${pin("dcf-g", p.g, D.g, DCF.ov.g != null)}</div>
+    <div class="ctl"><span class="cl">중간연도 가정</span>${seg("dcf-mid", [["1", "적용"], ["0", "미적용"]], p.mid ? "1" : "0")}</div>
+    ${D.info.unit === "억원" ? "" : `<div class="ctl"><span class="cl">표시 단위</span>${seg("dcf-unit", [["tpl", escapeHtml(D.info.unit)], ["eok", "억원"]], DCF.unit)}</div>`}
+    <button class="btn-sm" id="dcf-reset" data-tmtip="WACC·영구성장률·중간연도 가정을 템플릿 값으로 되돌림">되돌리기</button>
+  </div>`;
+}
+
+function dcfBindCtrl() {
+  const sync = () => {
+    const p = dcfParams();
+    document.getElementById("dcf-wb").classList.toggle("chg", DCF.ov.wacc != null);
+    document.getElementById("dcf-gb").classList.toggle("chg", DCF.ov.g != null);
+    document.getElementById("dcf-reset").disabled = DCF.ov.wacc == null && DCF.ov.g == null && DCF.ov.mid == null;
+    dcfRenderOut();
+    return p;
+  };
+  // 직접 입력 칸: Enter·포커스 이동(change) 시 반영, 잘못된 값은 직전 값으로 복원
+  const bindPin = (id, key, lo, hi) => {
+    const el = document.getElementById(id);
+    el.addEventListener("change", () => {
+      const v = parseFloat(el.value) / 100, tpl = DCF.data[key];
+      if (!isFinite(v) || v <= lo || v >= hi) {
+        el.value = (dcfParams()[key] * 100).toFixed(2);
+        el.classList.add("bad"); setTimeout(() => el.classList.remove("bad"), 900);
+        return;
+      }
+      DCF.ov[key] = Math.abs(v - tpl) < 5e-6 ? null : v;
+      el.value = (v * 100).toFixed(2);
+      sync();
+    });
+    el.addEventListener("keydown", e => { if (e.key === "Enter") el.blur(); });
+  };
+  bindPin("dcf-w", "wacc", 0, 0.5);
+  bindPin("dcf-g", "g", -0.05, 0.1);
+  document.querySelectorAll("#dcf-mid button").forEach(b => b.addEventListener("click", () => {
+    const v = b.dataset.v === "1";
+    DCF.ov.mid = v === !!DCF.data.info.mid ? null : v;
+    document.querySelectorAll("#dcf-mid button").forEach(x => x.classList.toggle("on", x === b));
+    sync();
+  }));
+  document.querySelectorAll("#dcf-unit button").forEach(b => b.addEventListener("click", () => {
+    DCF.unit = b.dataset.v;
+    document.querySelectorAll("#dcf-unit button").forEach(x => x.classList.toggle("on", x === b));
+    sync();
+  }));
+  document.getElementById("dcf-reset").addEventListener("click", () => {
+    DCF.ov = { wacc: null, g: null, mid: null }; dcfRenderAll();
+  });
+  document.getElementById("dcf-reset").disabled = DCF.ov.wacc == null && DCF.ov.g == null && DCF.ov.mid == null;
+}
+
+function dcfRenderOut() {
+  const $o = document.getElementById("dcf-out");
+  if (!$o) return;
+  const p = dcfParams(), r = dcfCalc(p.D, p.wacc, p.g, p.mid);
+  $o.innerHTML = dcfKpis(p, r)
+    + `<div class="tm-split">${dcfBridge(p, r)}${dcfWaterfall(p, r)}</div>`
+    + dcfFcfCard(p, r)
+    + `<div class="tm-split">${dcfSensCard(p)}${dcfCheckCard(p, r)}</div>`;
+  document.querySelectorAll("#dcf-sens-seg button").forEach(b => b.addEventListener("click", () => {
+    DCF.sens = b.dataset.v;
+    dcfRenderOut();
+  }));
+}
+
+function dcfKpis(p, r) {
+  const ok = r.ev != null, B = p.D.bridge, f1 = r.proj[0];
+  const card = (label, basis, val, f, nm) => `<div class="card kpi">
+      <div class="k-head"><span class="k-label">${label}</span><span class="k-basis">${basis}</span></div>
+      <div class="k-value ${nm ? "nm" : ""}">${val}</div>
+      <div class="k-formula">${f}</div>
+    </div>`;
+  const eqF = `EV ${dcfWonT(r.ev)} + 현금성·비영업자산 ${dcfWonT(r.add)} - 차입금·부채성 ${dcfWonT(r.debt)}`
+    + (B.nci ? ` - 비지배지분 ${dcfWonT(B.nci)}` : "");
+  const fy = f1 ? dcfYl(f1) : "추정";
+  const evx = ok && f1 && f1.ebitda > 0 ? r.ev / f1.ebitda : null;
+  const per = ok && f1 && f1.ni != null && f1.ni > 0 ? r.eq / f1.ni : null;
+  const evxF = !f1 ? "추정 연도 없음" : f1.ebitda > 0 ? `EV ÷ ${fy} EBITDA ${dcfWonT(f1.ebitda)}` : `${fy} EBITDA ${dcfWonT(f1.ebitda)} → 0 이하로 산출 불가`;
+  const perF = !f1 ? "추정 연도 없음" : f1.ni == null ? `${fy} 당기순이익 미입력 → 산출 불가`
+    : f1.ni > 0 ? `Equity Value ÷ ${fy} 당기순이익 ${dcfWonT(f1.ni)}` : `${fy} 당기순이익 ${dcfWonT(f1.ni)} → 적자로 산출 불가`;
+  return `<div class="dcf-kpis">
+    ${card("Enterprise Value", "기업가치", ok ? dcfWon(r.ev) : "N/A",
+      ok ? `FCFF 현재가치 ${dcfWonT(r.sumPv)} + 영구가치 현재가치 ${dcfWonT(r.pvTv)}` : r.err, !ok)}
+    ${card("Equity Value", "주주가치", ok ? dcfWon(r.eq) : "N/A", ok ? eqF : r.err, !ok)}
+    ${card("EV/EBITDA", fy, ok ? dcfX(evx) : "N/A", ok ? evxF : r.err, evx == null)}
+    ${card("PER", fy, ok ? dcfX(per) : "N/A", ok ? perF : r.err, per == null)}
+  </div>`;
+}
+
+function dcfBridge(p, r) {
+  const B = p.D.bridge, U = dcfU(), E = r.proj;
+  const span = E.length ? `${dcfYl(E[0])}~${dcfYl(E[E.length - 1])}` : "";
+  const rows = [
+    { label: "FCFF 현재가치 합계", note: `${span} · ${E.length}개 연도`, val: dcfA(r.sumPv), unit: U },
+    { op: "+", label: "영구가치 현재가치", note: r.tv != null ? `영구가치 ${dcfAt(r.tv)} × 현가계수 ${tmNf(r.dfTv, 4)}` : "",
+      val: dcfA(r.pvTv), unit: U },
+    { op: "=", label: "Enterprise Value", val: dcfA(r.ev), unit: U, cls: "sum" },
+    { op: "+", label: "현금성자산", val: dcfA(B.cash + B.sti), unit: U, subs: [
+      { label: "현금및현금성자산", val: dcfAt(B.cash), unit: U },
+      { label: "단기금융상품", val: dcfAt(B.sti), unit: U },
+    ] },
+    { op: "+", label: "비영업자산", note: "투자부동산·관계기업투자 등", val: dcfA(B.nonop), unit: U },
+    { op: "-", label: "차입금·부채성 항목", val: dcfA(r.debt), unit: U, subs: [
+      { label: "차입금", val: dcfAt(B.borrow), unit: U },
+      { label: "사채", val: dcfAt(B.bond), unit: U },
+      { label: "리스부채", val: dcfAt(B.lease), unit: U },
+      { label: "기타 부채성 항목", val: dcfAt(B.other), unit: U },
+    ] },
+    { op: "-", label: "비지배지분", val: dcfA(B.nci), unit: U },
+    { op: "=", label: "Equity Value", val: dcfA(r.eq), unit: U, cls: "result" + (r.eq == null ? " nm" : "") },
+  ];
+  return `<div class="card"><h4>기업가치 → 주주가치 <span class="sub">(단위: ${U})</span></h4>${tmBrRows(rows)}</div>`;
+}
+
+// 가치 구성 폭포 차트: FCFF PV + 영구가치 PV = EV → + 현금성·비영업자산 - 차입금·부채성 (- 비지배지분) = Equity
+function dcfWaterfall(p, r) {
+  const U = dcfU(), B = p.D.bridge;
+  if (r.ev == null) return `<div class="card"><h4>가치 구성</h4><div class="strip-empty">${r.err}</div></div>`;
+  const st = [
+    { l: ["추정기간", "FCFF"], v: r.sumPv, k: "add", n: "추정기간 FCFF 현재가치" },
+    { l: ["영구가치", ""], v: r.pvTv, k: "add", n: "영구가치 현재가치" },
+    { l: ["Enterprise", "Value"], v: r.ev, k: "tot", n: "Enterprise Value" },
+    { l: ["현금성·", "비영업자산"], v: r.add, k: "add", n: "현금성자산 + 비영업자산" },
+    { l: ["차입금·", "부채성"], v: -r.debt, k: "sub", n: "차입금·부채성 항목" },
+  ];
+  if (B.nci) st.push({ l: ["비지배", "지분"], v: -B.nci, k: "sub", n: "비지배지분" });
+  st.push({ l: ["Equity", "Value"], v: r.eq, k: "tot", n: "Equity Value" });
+  let run = 0;
+  for (const s of st) {
+    if (s.k === "tot") { s.y0 = 0; s.y1 = s.v; } else { s.y0 = run; s.y1 = run + s.v; }
+    run = s.y1;
+  }
+  const W = 560, H = 250, top = 26, bot = 40, padX = 6;
+  const all = st.flatMap(s => [s.y0, s.y1]);
+  const mx = Math.max(0, ...all), mn = Math.min(0, ...all);
+  const y = v => top + (mx - v) / ((mx - mn) || 1) * (H - top - bot);
+  const bw = (W - padX * 2) / st.length, w = bw * 0.6;
+  const fill = { add: "#8DB0DB", sub: "#B9C5D3", tot: "#1B65B6" };
+  let g = `<line x1="${padX}" x2="${W - padX}" y1="${y(0)}" y2="${y(0)}" stroke="#C9D3DF" stroke-width="1"/>`;
+  st.forEach((s, i) => {
+    const x = padX + i * bw + (bw - w) / 2, hi = Math.max(s.y0, s.y1), lo = Math.min(s.y0, s.y1);
+    const yt = y(hi), h = Math.max(1, y(lo) - yt);
+    const sign = s.k === "sub" ? "-" : s.k === "add" ? "+" : "";
+    const fw = s.k === "tot" ? 700 : 500;
+    g += `<rect x="${x}" y="${yt}" width="${w}" height="${h}" rx="3" fill="${fill[s.k]}" data-tmtip="${s.n}: ${dcfAt(s.v)} ${U}"/>`;
+    g += `<text x="${x + w / 2}" y="${yt - 6}" text-anchor="middle" font-size="11" font-weight="${s.k === "tot" ? 800 : 600}" fill="${s.k === "tot" ? "#0E4F94" : "#5A6B82"}">${sign}${dcfAt(Math.abs(s.v))}</text>`;
+    g += `<text x="${x + w / 2}" y="${H - bot + 16}" text-anchor="middle" font-size="10.5" font-weight="${fw}" fill="#5A6B82">${s.l[0]}</text>`;
+    if (s.l[1]) g += `<text x="${x + w / 2}" y="${H - bot + 29}" text-anchor="middle" font-size="10.5" font-weight="${fw}" fill="#5A6B82">${s.l[1]}</text>`;
+    if (i < st.length - 1) {
+      const nx = padX + (i + 1) * bw + (bw - w) / 2;
+      g += `<line x1="${x + w}" x2="${nx}" y1="${y(s.y1)}" y2="${y(s.y1)}" stroke="#B5C1D0" stroke-width="1" stroke-dasharray="3 3"/>`;
+    }
+  });
+  return `<div class="card"><h4>가치 구성 <span class="sub">(단위: ${U} · 영구가치 비중 ${dcfPct(r.pvTv / r.ev)})</span></h4>
+    <svg class="dcf-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="기업가치에서 주주가치까지 구성">${g}</svg>
+    <div class="hist-legend"><span><i class="lk dcf-sw tot"></i>합계</span><span><i class="lk dcf-sw add"></i>가산</span><span><i class="lk dcf-sw sub"></i>차감</span></div>
+    ${dcfKeyFacts(p, r)}
+  </div>`;
+}
+
+function dcfKeyFacts(p, r) {
+  const U = dcfU(), L = r.last, E = r.proj;
+  const f = (l, v, s) => `<div class="kf"><span class="kl">${l}</span><span class="kv">${v}</span>${s ? `<span class="ks">${s}</span>` : ""}</div>`;
+  return `<div class="kf-grid">
+    ${f("WACC", dcfPct(p.wacc, 2), DCF.ov.wacc != null ? `화면 조정 (템플릿 ${dcfPct(p.D.wacc, 2)})` : "템플릿 입력")}
+    ${f("영구성장률", dcfPct(p.g), DCF.ov.g != null ? `화면 조정 (템플릿 ${dcfPct(p.D.g)})` : "템플릿 입력")}
+    ${f("할인 시점", p.mid ? "중간연도" : "연도 말", p.mid ? "현금흐름이 연중 고르게 발생" : "현금흐름이 연도 말에 발생")}
+    ${f("추정 기간", `${E.length}년`, E.length ? `${dcfYl(E[0])}~${dcfYl(E[E.length - 1])}` : "")}
+    ${f("최종연도 FCFF", `${dcfAt(L ? L.fcf : null)}<span class="u">${U}</span>`, L ? `${dcfYl(L)} · 영구기간 ${dcfAt(r.fcfN1)}` : "")}
+    ${f("영구가치", `${dcfAt(r.tv)}<span class="u">${U}</span>`, r.tv != null ? `현재가치 ${dcfAt(r.pvTv)}` : "")}
+  </div>`;
+}
+
+// ---------- FCFF 추정 ----------
+function dcfFcfChart(p, r) {
+  const U = dcfU();
+  const ys = r.yrs.filter(y => y.fcf != null && !y.pre);
+  if (!ys.length) return "";
+  const vals = ys.flatMap(y => [dcfCv(y.a ? y.fcf : y.fcfUse), y.pv != null ? dcfCv(y.pv) : 0]);
+  let mx = Math.max(0, ...vals), mn = Math.min(0, ...vals);
+  const span = (mx - mn) || 1, step0 = Math.pow(10, Math.floor(Math.log10(span / 4)));
+  const step = [1, 2, 2.5, 5, 10].map(k => k * step0).find(s => span / s <= 5);
+  mx = Math.ceil(mx / step) * step; mn = Math.floor(mn / step) * step;
+  const W = 1000, H = 200, top = 18, bot = 24, padL = 52, padR = 8;
+  const y = v => top + (mx - v) / ((mx - mn) || 1) * (H - top - bot);
+  let g = "";
+  for (let t = mn; t <= mx + step / 2; t += step) {
+    g += `<line x1="${padL}" x2="${W - padR}" y1="${y(t)}" y2="${y(t)}" stroke="${Math.abs(t) < step / 2 ? "#C9D3DF" : "#ECF0F5"}" stroke-width="1"/>`;
+    g += `<text x="${padL - 8}" y="${y(t) + 3.5}" text-anchor="end" font-size="10" fill="#8A9AAE">${tmNf(t, step < 1 ? 1 : 0)}</text>`;
+  }
+  const gw = (W - padL - padR) / ys.length;
+  const bar = (x, w, v, fill, tip) => {
+    const y0 = y(0), y1 = y(v), yt = Math.min(y0, y1), h = Math.max(1, Math.abs(y1 - y0));
+    return `<rect x="${x}" y="${yt}" width="${w}" height="${h}" rx="3" fill="${fill}" data-tmtip="${tip}"/>`;
+  };
+  ys.forEach((yr, i) => {
+    const cx = padL + i * gw + gw / 2;
+    if (yr.a) {
+      const w = gw * 0.3;
+      g += bar(cx - w / 2, w, dcfCv(yr.fcf), "#C4CEDA", `${dcfYl(yr)} FCFF (실적): ${dcfAt(yr.fcf)} ${U}`);
+      g += `<text x="${cx}" y="${Math.min(y(0), y(dcfCv(yr.fcf))) - 5}" text-anchor="middle" font-size="10" fill="#8A9AAE">${dcfAt(yr.fcf)}</text>`;
+    } else {
+      const w = gw * 0.27;
+      g += bar(cx - w - 1, w, dcfCv(yr.fcfUse), "#1B65B6", `${dcfYl(yr)} FCFF: ${dcfAt(yr.fcfUse)} ${U}`);
+      g += bar(cx + 1, w, dcfCv(yr.pv), "#8DB0DB", `${dcfYl(yr)} 현재가치: ${dcfAt(yr.pv)} ${U} (현가계수 ${tmNf(yr.df, 4)})`);
+      g += `<text x="${cx - w / 2 - 1}" y="${Math.min(y(0), y(dcfCv(yr.fcfUse))) - 5}" text-anchor="middle" font-size="10" font-weight="700" fill="#1A2E48">${dcfAt(yr.fcfUse)}</text>`;
+    }
+    g += `<text x="${cx}" y="${H - 6}" text-anchor="middle" font-size="10.5" font-weight="${yr.a ? 500 : 700}" fill="${yr.a ? "#8A9AAE" : "#5A6B82"}">${dcfYl(yr)}</text>`;
+  });
+  return `<svg class="dcf-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="연도별 FCFF와 현재가치">${g}</svg>
+    <div class="hist-legend"><span><i class="lk dcf-sw act"></i>FCFF (실적)</span><span><i class="lk dcf-sw tot"></i>FCFF (추정)</span><span><i class="lk dcf-sw add"></i>FCFF 현재가치</span></div>`;
+}
+
+// 순운전자본 증가 칸 툴팁: 세부 계정별 증감
+function dcfWcTip(D, i) {
+  if (!i) return "";
+  const U = dcfU();
+  return D.wc.map(w => {
+    const d = (w.v[i] || 0) - (w.v[i - 1] || 0);
+    return `${w.name} ${d >= 0 ? "+" : ""}${dcfAt(d)}${w.s < 0 ? "(부채)" : ""}`;
+  }).join(" · ") + ` (${U})`;
+}
+
+function dcfFcfCard(p, r) {
+  const U = dcfU(), Y = r.yrs, ok = r.tv != null;
+  const anyStub = r.proj.some(y => y.frac < 1);
+  const num = (v, d = 0) => v == null || !isFinite(v) ? "" : tmNf(v, d);
+  const rows = [
+    { l: "매출액", f: y => dcfA(y.rev) },
+    { l: "성장률", f: y => dcfPct(y.gr), c: "pct" },
+    { l: "영업이익", f: y => dcfA(y.op) },
+    { l: "영업이익률", f: y => dcfPct(y.om), c: "pct" },
+    { l: "EBITDA", note: "영업이익 + 감가상각비", f: y => dcfA(y.ebitda) },
+    { l: "EBITDA 마진", f: y => dcfPct(y.em), c: "pct" },
+    { l: "당기순이익", note: "지배주주 · PER 산출용", f: y => dcfA(y.ni) },
+    { l: "(-) 법인세", note: "영업이익 × 법인세율", f: y => dcfAd(-y.tax), c: "sep" },
+    { l: "법인세율", f: y => dcfPct(y.t), c: "pct" },
+    { l: "세후영업이익 (NOPLAT)", f: y => dcfA(y.noplat) },
+    { l: "(+) 감가상각비", f: y => dcfAd(y.da) },
+    { l: "(-) 자본적지출 (CAPEX)", f: y => dcfAd(-y.capex) },
+    { l: "(-) 순운전자본 증가", note: "칸에 올리면 계정별 증감", f: y => dcfAd(y.dnwc == null ? null : -y.dnwc), tip: y => dcfWcTip(p.D, y.i) },
+    { l: "FCFF", f: y => dcfA(y.fcf), c: "tot", tv: ok ? dcfA(r.fcfN1) : "" },
+    { l: "영구가치 (TV)", note: "FCFF × (1 + g) ÷ (WACC - g)", f: () => "", tv: ok ? dcfA(r.tv) : `<span class="nmv">N/A</span>`, c: "tvrow" },
+  ];
+  if (anyStub) rows.push({ l: "반영 비율", note: "평가기준일 이후", f: y => y.a || y.pre ? "" : dcfPct(y.frac, 0), c: "pct sep" });
+  rows.push(
+    { l: "할인기간 (년)", note: p.mid ? "중간연도 가정" : "연도 말 기준", f: y => y.tDisc == null ? "" : num(y.tDisc, 2), tv: ok ? num(r.tTv, 2) : "", c: anyStub ? "" : "sep" },
+    { l: "현가계수", note: `WACC ${dcfPct(p.wacc, 2)}`, f: y => y.df == null ? "" : num(y.df, 4), tv: ok ? num(r.dfTv, 4) : "" },
+    { l: "현재가치", f: y => y.pv == null ? "" : dcfA(y.pv), tv: ok ? dcfA(r.pvTv) : "", c: "pv" },
+  );
+  const head = `<tr><th class="l">(${U})</th>${Y.map(y => `<th class="${y.a ? "a" : ""}">${dcfYl(y)}<span class="th-unit">${y.a ? "실적" : y.pre ? "기준일 이전" : "추정"}</span></th>`).join("")}
+    <th class="tv">영구기간<span class="th-unit">g ${dcfPct(p.g)}</span></th></tr>`;
+  const body = rows.map(rw => `<tr class="${rw.c || ""}"><td class="l">${rw.l}${rw.note ? `<span class="mk">${rw.note}</span>` : ""}</td>
+    ${Y.map(y => { const t = rw.tip ? rw.tip(y) : ""; return `<td class="${y.a ? "a" : ""}"${t ? ` data-tmtip="${escapeHtml(t)}"` : ""}>${rw.f(y)}</td>`; }).join("")}<td class="tv">${rw.tv ?? ""}</td></tr>`).join("");
+  return `<div class="card tm-block">
+    <h4>FCFF 추정 및 현재가치 <span class="sub">(단위: ${U} · 순운전자본 증가 = 당기말 - 전기말 잔액)</span></h4>
+    ${dcfFcfChart(p, r)}
+    <div class="tablewrap"><table class="tm-table dcf-tbl"><thead>${head}</thead><tbody>${body}</tbody></table></div>
+  </div>`;
+}
+
+// ---------- 민감도 ----------
+function dcfSensCard(p) {
+  const d = [-0.01, -0.005, 0, 0.005, 0.01];
+  const ws = d.map(x => p.wacc + x), gs = d.map(x => p.g + x);
+  const m = DCF.sens, U = dcfU();
+  const val = r => m === "ev" ? r.ev : r.eq;
+  const fmt = v => v == null || !isFinite(v) ? `<span class="nmv">N/A</span>` : `<span class="${v < 0 ? "neg" : ""}">${dcfAt(v)}</span>`;
+  const head = `<tr><th class="l">WACC ＼ 영구성장률</th>${gs.map((g, j) => `<th class="${j === 2 ? "b" : ""}">${dcfPct(g)}</th>`).join("")}</tr>`;
+  const body = ws.map((w, i) => `<tr><td class="l ${i === 2 ? "b" : ""}">${dcfPct(w, 2)}</td>${gs.map((g, j) => {
+    const r = w > g ? dcfCalc(p.D, w, g, p.mid) : null;
+    return `<td class="${i === 2 && j === 2 ? "base" : ""}">${r ? fmt(val(r)) : `<span class="nmv">N/A</span>`}</td>`;
+  }).join("")}</tr>`).join("");
+  const seg = [["eq", "주주가치"], ["ev", "기업가치"]]
+    .map(([v, l]) => `<button data-v="${v}" class="${v === m ? "on" : ""}">${l}</button>`).join("");
+  return `<div class="card" id="dcf-sens-card"><h4>민감도 분석 <span class="sub">(단위: ${U} · WACC ±1.0%p, 영구성장률 ±1.0%p)</span></h4>
+    <div class="hist-ctrl"><div class="seg" id="dcf-sens-seg">${seg}</div></div>
+    <div class="tablewrap"><table class="tm-table dcf-sens"><thead>${head}</thead><tbody>${body}</tbody></table></div>
+    ${dcfSensRange(p, ws, gs, val, m)}
+  </div>`;
+}
+
+// 민감도 범위 요약: 표 안 최소·최대와 기준값 대비 변동률
+function dcfSensRange(p, ws, gs, val, m) {
+  const base = val(dcfCalc(p.D, p.wacc, p.g, p.mid));
+  const vs = [];
+  ws.forEach(w => gs.forEach(g => { if (w > g) { const v = val(dcfCalc(p.D, w, g, p.mid)); if (v != null && isFinite(v)) vs.push(v); } }));
+  if (!vs.length || base == null || !isFinite(base) || base === 0) return "";
+  const lo = Math.min(...vs), hi = Math.max(...vs), fmt = v => `${dcfAt(v)} ${dcfU()}`;
+  const pc = v => `${v >= base ? "+" : ""}${tmNf((v / base - 1) * 100, 1)}%`;
+  const w1 = val(dcfCalc(p.D, p.wacc + 0.005, p.g, p.mid));
+  const g1 = p.wacc > p.g + 0.005 ? val(dcfCalc(p.D, p.wacc, p.g + 0.005, p.mid)) : null;
+  return `<div class="sens-sum">
+    <div><span class="sl">${m === "ev" ? "기업가치" : "주주가치"} 범위</span><b>${fmt(lo)} ~ ${fmt(hi)}</b><span class="sp2">기준 대비 ${pc(lo)} ~ ${pc(hi)}</span></div>
+    <div><span class="sl">WACC +0.5%p</span><b>${pc(w1)}</b><span class="sl">영구성장률 +0.5%p</span><b>${g1 == null ? "N/A" : pc(g1)}</b></div>
+  </div>`;
+}
+
+// ---------- 가정 점검 ----------
+function dcfChecks(p, r) {
+  const out = [], L = r.last, A = r.yrs.filter(y => y.a);
+  if (!L) return [["err", "추정 연도 없음", "평가기준일 이후 추정 연도를 입력해야 합니다."]];
+  if (p.wacc <= p.g) out.push(["err", "영구성장률이 WACC 이상", "영구가치를 계산할 수 없습니다. WACC를 높이거나 영구성장률을 낮추세요."]);
+  if (L.fcf <= 0) out.push(["err", `최종연도 FCFF ${dcfAt(L.fcf)} (0 이하)`, "영구가치가 음수가 됩니다. 최종연도 이익·투자 가정을 확인하세요."]);
+  if (r.gap) out.push(["warn", "평가기준일이 첫 추정연도 시작일보다 앞섬", "그 사이 기간의 현금흐름이 빠집니다. 추정 시작 연도를 확인하세요."]);
+  if (r.ev != null && r.ev > 0) {
+    const s = r.pvTv / r.ev;
+    out.push(s > 0.8 ? ["warn", `영구가치 비중 ${dcfPct(s)}`, "80% 초과 — 추정기간 연장이나 영구성장률·최종연도 이익 수준 재검토 권장"]
+                     : ["ok", `영구가치 비중 ${dcfPct(s)}`, "통상 범위 (80% 이하)"]);
+  }
+  const cr = L.da ? L.capex / L.da : null;
+  if (cr != null) out.push(cr < 1 ? ["warn", `최종연도 CAPEX ÷ 감가상각비 ${tmNf(cr, 2)}배`, "1배 미만 — 영구성장에 필요한 재투자가 부족할 수 있음"]
+                                   : ["ok", `최종연도 CAPEX ÷ 감가상각비 ${tmNf(cr, 2)}배`, "영구성장을 뒷받침하는 재투자 수준 (1배 이상)"]);
+  out.push(p.g > 0.03 ? ["warn", `영구성장률 ${dcfPct(p.g)}`, "3% 초과 — 장기 명목성장률 수준을 넘지 않는지 확인"]
+                      : ["ok", `영구성장률 ${dcfPct(p.g)}`, "장기 명목성장률 범위 이내 (3% 이하)"]);
+  const oms = A.map(y => y.om).filter(v => v != null);
+  if (oms.length && L.om != null) {
+    const mA = Math.max(...oms), pp = (L.om - mA) * 100;
+    out.push(pp > 5 ? ["warn", `최종연도 영업이익률 ${dcfPct(L.om)}`, `실적 최고 ${dcfPct(mA)} 대비 +${tmNf(pp, 1)}%p — 마진 개선 근거 확인`]
+                    : ["ok", `최종연도 영업이익률 ${dcfPct(L.om)}`, `실적 최고 ${dcfPct(mA)} 대비 ${pp >= 0 ? "+" : ""}${tmNf(pp, 1)}%p`]);
+  }
+  return out;
+}
+
+function dcfCheckCard(p, r) {
+  const ic = { ok: "✓", warn: "!", err: "✕" }, st = { ok: "정상", warn: "주의", err: "오류" };
+  const order = { err: 0, warn: 1, ok: 2 };
+  const list = dcfChecks(p, r).sort((a, b) => order[a[0]] - order[b[0]]);
+  return `<div class="card"><h4>가정 점검 <span class="sub">입력 가정의 일반적 범위 확인</span></h4>
+    ${list.map(([k, t, d]) => `<div class="chk ${k}"><span class="ic">${ic[k]}</span>
+      <div class="ct"><div><span class="st">${st[k]}</span><b>${t}</b></div><div class="cd">${d}</div></div></div>`).join("")}
+  </div>`;
 }
 
 function renderMezzanine(kind) {
